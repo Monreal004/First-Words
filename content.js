@@ -96,35 +96,132 @@ const cards = [
   ['lamp','lamp','lámpara','лампа','La lámpara brilla.','Лампа светит.'],
   ['head','head','cabeza','голова','Mi cabeza.','Моя голова.'],
   ['cake','cake','pastel','торт','¡Un pastel grande!','Большой торт!'],
-  ['pencil','pencil','lápiz','карандаш','El lápiz pinta.','Карандаш рисует.']
+  ['pencil','pencil','lápiz','карандаш','El lápiz pinta.','Карандаш рисует.'],
+  // Added in 2026-12: more early words from the same Art4Apps set. Shared ids keep existing diary rows.
+  ['cow','korova','vaca','корова','La vaca come.','Корова ест.'],
+  ['pig','pig','cerdo','свинья','El cerdo está sucio.','Свинья грязная.'],
+  ['sheep','sheep','oveja','овца','La oveja es blanca.','Овца белая.'],
+  ['duck','utka','pato','утка','El pato nada.','Утка плавает.'],
+  ['hen','hen','gallina','курица','La gallina come.','Курица клюёт.'],
+  ['chick','chick','pollito','цыплёнок','El pollito es amarillo.','Цыплёнок жёлтый.'],
+  ['horse','horse','caballo','лошадь','El caballo corre.','Лошадь скачет.'],
+  ['bear','bear','oso','медведь','El oso camina.','Медведь идёт.'],
+  ['lion','lion','león','лев','El león es grande.','Лев большой.'],
+  ['owl','owl','búho','сова','El búho mira.','Сова смотрит.'],
+  ['rabbit','rabbit','conejo','зайка','El conejo salta.','Зайка прыгает.'],
+  ['bird','bird','pájaro','птица','El pájaro vuela.','Птица летит.'],
+  ['fish','ryba','pez','рыба','El pez nada.','Рыба плавает.'],
+  ['frog','frog','rana','лягушка','La rana es verde.','Лягушка зелёная.'],
+  ['turtle','turtle','tortuga','черепаха','La tortuga va despacio.','Черепаха ползёт.'],
+  ['bee','bee','abeja','пчела','La abeja hace miel.','Пчела летит.'],
+  ['butterfly','butterfly','mariposa','бабочка','La mariposa es bonita.','Бабочка красивая.'],
+  ['flower','cvetok','flor','цветок','La flor huele.','Цветок пахнет.'],
+  ['tree','tree','árbol','дерево','El árbol es grande.','Дерево большое.'],
+  ['leaf','leaf','hoja','лист','La hoja cae.','Лист падает.'],
+  ['stone','stone','piedra','камень','La piedra pesa.','Камень тяжёлый.'],
+  ['moon','luna','luna','луна','La luna brilla.','Луна светит.'],
+  ['star','star','estrella','звезда','La estrella está arriba.','Звезда высоко.'],
+  ['orange','orange','naranja','апельсин','La naranja es redonda.','Апельсин круглый.'],
+  ['grape','grape','uva','виноград','Una uva dulce.','Виноград сладкий.'],
+  ['strawberry','strawberry','fresa','клубника','La fresa es roja.','Клубника красная.'],
+  ['cookie','cookie','galleta','печенье','Quiero una galleta.','Хочу печенье.'],
+  ['juice','juice','jugo','сок','Más jugo.','Ещё сока.'],
+  ['yogurt','yogurt','yogur','йогурт','Yogur de fresa.','Вкусный йогурт.'],
+  ['corn','corn','elote','кукуруза','Un elote rico.','Сладкая кукуруза.'],
+  ['rice','rice','arroz','рис','Arroz caliente.','Горячий рис.'],
+  ['carrot','carrot','zanahoria','морковка','La zanahoria es naranja.','Морковка оранжевая.'],
+  ['mouth','mouth','boca','рот','Abre la boca.','Открой рот.'],
+  ['ear','ear','oreja','ухо','Mi oreja.','Моё ухо.'],
+  ['hair','hair','cabello','волосы','Tu cabello.','Твои волосы.'],
+  ['comb','comb','peine','расчёска','Te peino.','Вот расчёска.'],
+  ['shirt','shirt','camisa','рубашка','Tu camisa.','Твоя рубашка.'],
+  ['pants','pants','pantalones','штаны','Ponte los pantalones.','Надеваем штаны.'],
+  ['sock','sock','calcetín','носок','¿Dónde está el calcetín?','Где носок?'],
+  ['shoe','botinok','zapato','ботинок','Ponte el zapato.','Надень ботинок.'],
+  ['coat','coat','abrigo','куртка','Un abrigo calientito.','Тёплая куртка.'],
+  ['cap','cap','gorra','кепка','Tu gorra.','Кепка на голове.'],
+  ['ball','myach','pelota','мяч','La pelota rueda.','Мяч катится.'],
+  ['doll','doll','muñeca','кукла','La muñeca duerme.','Кукла спит.'],
+  ['bubble','puzyr','burbuja','пузырь','Una burbuja grande.','Большой пузырь.'],
+  ['drum','drum','tambor','барабан','El tambor suena fuerte.','Барабан громкий.'],
+  ['clock','clock','reloj','часы','El reloj hace tic-tac.','Часы тикают.'],
+  ['phone','phone','teléfono','телефон','Suena el teléfono.','Телефон звонит.'],
+  ['bus','bus','autobús','автобус','Un autobús grande.','Большой автобус.'],
+  ['bike','bike','bicicleta','велосипед','La bicicleta va rápido.','Велосипед едет быстро.'],
+  ['plane','plane','avión','самолёт','El avión vuela.','Самолёт летит.'],
+  ['bath','bath','baño','ванна','Hora del baño.','Ванна с пеной.'],
+  ['soap','soap','jabón','мыло','Lavamos las manos.','Моем руки.'],
+  ['towel','towel','toalla','полотенце','Una toalla suave.','Мягкое полотенце.'],
+  ['pillow','pillow','almohada','подушка','La almohada en la cama.','Подушка на кровати.'],
+  ['plate','plate','plato','тарелка','El plato está vacío.','Пустая тарелка.'],
+  ['fork','fork','tenedor','вилка','Come con tenedor.','Вот вилка.'],
+  ['mug','mug','taza','чашка','Bebe de la taza.','Пьём из чашки.'],
+  ['christmas','christmas','arbolito','ёлка','El arbolito brilla.','Ёлка светится.'],
+  ['gift','gift','regalo','подарок','Abre el regalo.','Открой подарок!'],
+  ['sled','sled','trineo','санки','Vamos en trineo.','Едем на санках.']
 ].map(([key,id,es,ru,ex,rx])=>({key,id,es,ru,phrase:{es:ex,ru:rx}}));
 
 // Each picture moves once when its word is heard: the motion matches the word or its phrase.
-const motions = {dog:'hop',cat:'breathe',car:'drive',train:'chug',house:'pop',apple:'bounce',water:'still',milk:'tilt',sun:'rise',nose:'boop',book:'flip',bread:'bounce',cheese:'wobble',table:'settle',chair:'rock',bed:'sway',door:'knock',egg:'wobble',spoon:'stir',soup:'still',window:'still',snow:'still',rain:'still',cloud:'drift',lemon:'squeeze',umbrella:'open',lamp:'still',head:'nod',cake:'jiggle',pencil:'draw'};
-const effects = {water:'drops',train:'puffs',soup:'steam',bed:'zzz',window:'glint',lamp:'glow',sun:'glow',snow:'flakes',rain:'rain',pencil:'line'};
-for(const c of cards){c.motion=motions[c.key]||'pop';c.fx=effects[c.key]||''}
+const motions = {dog:'hop',cat:'breathe',car:'drive',train:'chug',house:'pop',apple:'bounce',water:'still',milk:'tilt',sun:'rise',nose:'boop',book:'flip',bread:'bounce',cheese:'wobble',table:'settle',chair:'rock',bed:'sway',door:'knock',egg:'wobble',spoon:'stir',soup:'still',window:'still',snow:'still',rain:'still',cloud:'drift',lemon:'squeeze',umbrella:'open',lamp:'still',head:'nod',cake:'jiggle',pencil:'draw',
+  cow:'nod',pig:'jiggle',sheep:'bounce',duck:'swim',hen:'peck',chick:'hop',horse:'gallop',bear:'rock',lion:'pop',owl:'nod',rabbit:'hop',bird:'fly',fish:'swim',frog:'hop',turtle:'crawl',bee:'fly',butterfly:'fly',flower:'sway',tree:'sway',leaf:'fall',stone:'settle',moon:'rise',star:'twinkle',orange:'roll',grape:'bounce',strawberry:'bounce',cookie:'pop',juice:'tilt',yogurt:'pop',corn:'wobble',rice:'still',carrot:'wobble',mouth:'squeeze',ear:'boop',hair:'sway',comb:'sway',shirt:'sway',pants:'sway',sock:'hop',shoe:'hop',coat:'sway',cap:'pop',ball:'roll',doll:'rock',bubble:'float',drum:'jiggle',clock:'knock',phone:'knock',bus:'drive',bike:'drive',plane:'fly',bath:'jiggle',soap:'squeeze',towel:'sway',pillow:'squeeze',plate:'settle',fork:'settle',mug:'tilt',christmas:'still',gift:'jiggle',sled:'drive'};
+const effects = {water:'drops',train:'puffs',soup:'steam',bed:'zzz',window:'glint',lamp:'glow',sun:'glow',snow:'flakes',rain:'rain',pencil:'line',rice:'steam',mug:'steam',christmas:'glow',star:'glint'};
+/* Sound words (onomatopoeia) said before the name: Spanish and Russian forms differ. Ball uses the existing «¡pum! / бах» diary word. */
+const sounds = {dog:['guau','ав-ав'],cat:['miau','мяу'],car:['pi-pi','би-би'],train:['chu-chu','ту-ту'],door:['toc-toc','тук-тук'],rain:['plic-plic','кап-кап'],
+  cow:['muu','му-у'],pig:['oinc-oinc','хрю-хрю'],sheep:['beee','бе-е'],duck:['cuac-cuac','кря-кря'],hen:['co-co-co','ко-ко-ко'],chick:['pío-pío','пи-пи'],horse:['hiii','иго-го'],
+  bear:['grrr','р-р-р'],lion:['grrr','р-р-р'],owl:['uh-uh','ух-ух'],bird:['pío-pío','чик-чирик'],fish:['glu-glu','буль-буль'],frog:['croac','ква-ква'],bee:['bzzz','ж-ж-ж'],
+  drum:['pom-pom','бум-бум'],bubble:['plop','хлоп'],ball:['pum','бах'],bike:['rin-rin','динь-динь'],plane:['zuuum','у-у-у'],clock:['tic-tac','тик-так'],phone:['ring-ring','дзинь-дзинь']};
+/* Russian forms that need another verb than «говорит» (plural, or a thing that knocks, drips or rings). */
+const ruSay = {clock:['Как тикают часы?','Часы тикают'],door:['Как стучат в дверь?','В дверь стучат'],rain:['Как капает дождь?','Дождь капает'],phone:['Как звонит телефон?','Телефон звонит'],
+  bike:['Как звенит велосипед?','Велосипед звенит'],drum:['Как стучит барабан?','Барабан стучит'],bubble:['Как лопается пузырь?','Пузырь лопнул'],plane:['Как гудит самолёт?','Самолёт гудит'],
+  train:['Как гудит поезд?','Поезд гудит'],car:['Как гудит машина?','Машина гудит']};
+/* Words with no human recording in Spanish in the banks used (see RECURSOS.md). The adult says them, or records them under Fotos. */
+const noVoiceEs = new Set('bear fish juice corn ear cap ball plane plate mug christmas sled'.split(' '));
+for(const c of cards){c.motion=motions[c.key]||'pop';c.fx=effects[c.key]||'';if(sounds[c.key])c.snd={es:sounds[c.key][0],ru:sounds[c.key][1]}}
 
 for(const c of cards) {
   if(!W.some(w=>w.id===c.id)) W.push({...c,pes:[c.phrase.es],pru:[c.phrase.ru]});
 }
 const topics = [
-  ['Primeras palabras','Первые слова','dog cat car','Hagan caminar un perro de juguete o muevan un coche. Espera su turno.','Пусть игрушечная собачка идёт или машинка едет. Дождитесь хода малыша.'],
-  ['De paseo','На прогулке','train car house','Empujen un coche de juguete hasta una casa de bloques. Túrnense para decir «alto».','Катите машинку к домику из кубиков. По очереди говорите «стоп».'],
-  ['En la mesa','За столом','water spoon soup','Usen una cuchara infantil y un plato vacío. ¿Le damos sopa al oso?','Возьмите детскую ложку и пустую тарелку. Покормим мишку супом?'],
-  ['El desayuno','За завтраком','bread egg milk','En la siguiente comida, nombra lo que mira y responde a sus gestos.','За едой называйте то, на что малыш смотрит, и отвечайте на его жесты.'],
-  ['Todo amarillo','Всё жёлтое','apple cheese lemon','Busquen algo amarillo en casa y señálenlo juntos.','Найдите дома что-нибудь жёлтое и покажите друг другу.'],
-  ['Un cumpleaños','День рождения','cake table chair','Sienten un peluche a la mesa y canten juntos. Deja un hueco para que participe.','Посадите мишку за стол и спойте песенку. Сделайте паузу для малыша.'],
-  ['En casa','Дома','door lamp window','Desde donde están, señalen la puerta y la ventana por turnos.','Оставаясь на месте, по очереди покажите дверь и окно.'],
-  ['Un cuento','Сказка','book bed cat','Abran un libro de papel. Que elija la página y muestre algo que le guste.','Откройте бумажную книжку. Пусть малыш выберет страницу и что-нибудь покажет.'],
-  ['Así soy yo','Это я','head nose dog','Toca tu nariz y espera. Después, señala tu cabeza. Deja que él te guíe.','Коснитесь своего носа и подождите. Потом покажите голову. Дайте малышу вести игру.'],
-  ['En el cielo','В небе','sun cloud snow','Miren juntos a lo lejos. Nombren lo que ven sin mirar directamente al sol.','Посмотрите вдаль вместе. Называйте то, что видите. Не смотрите прямо на солнце.'],
-  ['Día de lluvia','Дождливый день','rain umbrella cloud','Hagan lluvia con los dedos sobre la mesa. Copia su ritmo y espera.','Изобразите дождик пальцами на столе. Повторите ритм малыша и подождите.'],
-  ['A dibujar','Рисуем','pencil book table','Con el dedo, tracen caminos imaginarios en la mesa. Sigue el suyo.','Рисуйте пальцем дорожки на столе. Повторяйте за малышом.']
+  ['Primeras palabras','Первые слова','dog cat car','Hagan caminar un perro de juguete o muevan un coche. Espera su turno.','Пусть игрушечная собачка идёт или машинка едет. Дождитесь хода малыша.',1],
+  ['De paseo','На прогулке','train car house','Empujen un coche de juguete hasta una casa de bloques. Túrnense para decir «alto».','Катите машинку к домику из кубиков. По очереди говорите «стоп».',2],
+  ['En la mesa','За столом','water spoon soup','Usen una cuchara infantil y un plato vacío. ¿Le damos sopa al oso?','Возьмите детскую ложку и пустую тарелку. Покормим мишку супом?',2],
+  ['El desayuno','За завтраком','bread egg milk','En la siguiente comida, nombra lo que mira y responde a sus gestos.','За едой называйте то, на что малыш смотрит, и отвечайте на его жесты.',1],
+  ['Todo amarillo','Всё жёлтое','apple cheese lemon','Busquen algo amarillo en casa y señálenlo juntos.','Найдите дома что-нибудь жёлтое и покажите друг другу.',3],
+  ['Un cumpleaños','День рождения','cake table chair','Sienten un peluche a la mesa y canten juntos. Deja un hueco para que participe.','Посадите мишку за стол и спойте песенку. Сделайте паузу для малыша.',3],
+  ['En casa','Дома','door lamp window','Desde donde están, señalen la puerta y la ventana por turnos.','Оставаясь на месте, по очереди покажите дверь и окно.',3],
+  ['Un cuento','Сказка','book bed cat','Abran un libro de papel. Que elija la página y muestre algo que le guste.','Откройте бумажную книжку. Пусть малыш выберет страницу и что-нибудь покажет.',2],
+  ['Mi cara','Моё лицо','nose mouth ear','Toca tu nariz y espera. Después, señala tu boca y tu oreja. Deja que él te guíe.','Коснитесь своего носа и подождите. Потом покажите рот и ухо. Дайте малышу вести игру.',1],
+  ['En el cielo','В небе','sun cloud snow','Miren juntos a lo lejos. Nombren lo que ven sin mirar directamente al sol.','Посмотрите вдаль вместе. Называйте то, что видите. Не смотрите прямо на солнце.',3],
+  ['Día de lluvia','Дождливый день','rain umbrella cloud','Hagan lluvia con los dedos sobre la mesa. Copia su ritmo y espera.','Изобразите дождик пальцами на столе. Повторите ритм малыша и подождите.',3],
+  ['A dibujar','Рисуем','pencil book table','Con el dedo, tracen caminos imaginarios en la mesa. Sigue el suyo.','Рисуйте пальцем дорожки на столе. Повторяйте за малышом.',3],
+  ['En la granja','На ферме','cow pig sheep','Con animales de juguete o un libro, haz el sonido de cada uno y espera. Si él lo intenta, repite el sonido y di el nombre.','Возьмите игрушечных животных или книжку. Издайте звук каждого и подождите. Если малыш попробует, повторите звук и назовите животное.',1],
+  ['Aves','Птицы','duck hen chick','Caminen como pato y digan «cuac». Si ven aves en la calle, señálenlas y nómbrenlas.','Пройдитесь, как утка, и скажите «кря». Если увидите птиц на улице, покажите и назовите их.',1],
+  ['Juguetes','Игрушки','ball doll bubble','Pon tres juguetes en una caja y saquen uno por turno. Nómbralo y jueguen con él un momento.','Сложите три игрушки в коробку и доставайте по очереди. Назовите игрушку и немного поиграйте с ней.',1],
+  ['La merienda','Полдник','cookie juice yogurt','En la merienda, ofrece dos opciones y espera a que elija. Di el nombre de lo que señale y dáselo enseguida.','Во время полдника предложите два варианта и подождите, пока малыш выберет. Назовите то, что он показал, и сразу дайте.',1],
+  ['Para salir','На улицу','shoe coat cap','Al vestirlo para salir, nombra cada prenda antes de ponérsela y espera un momento.','Когда одеваете малыша на прогулку, называйте каждую вещь, прежде чем надеть, и немного ждите.',1],
+  ['En el baño','В ванной','bath soap towel','Durante el baño, nombra lo que usan: agua, jabón, toalla. Quédate siempre a su lado.','Во время купания называйте то, чем пользуетесь: вода, мыло, полотенце. Всегда оставайтесь рядом.',1],
+  ['Animales grandes','Большие звери','horse bear lion','Imiten a cada animal: galopen, caminen pesado como oso y rujan suave. Que él elija a quién imitar.','Изобразите каждого зверя: скачите, топайте, как медведь, и тихо рычите. Пусть малыш выберет, кого изображать.',2],
+  ['En el agua','В воде','fish frog turtle','En el baño, hagan nadar un juguete y digan «glu, glu». Espera a que él lo intente.','В ванной пусть игрушка плавает. Скажите «буль-буль» и подождите, пока малыш попробует.',2],
+  ['Frutas','Фрукты','orange grape strawberry','Pongan frutas de verdad en la mesa; las uvas, siempre cortadas en cuartos. Nombra la que toque y déjale probar.','Положите на стол настоящие фрукты; виноград всегда режьте на четвертинки. Назовите то, что малыш потрогает, и дайте попробовать.',2],
+  ['Vehículos','Транспорт','bus bike plane','Junto a la ventana o en la calle, busquen vehículos y nómbrenlos con su sonido.','У окна или на улице ищите транспорт и называйте его вместе со звуком.',2],
+  ['¿Qué suena?','Что звучит?','drum clock phone','Escuchen un sonido de la casa, como el reloj o el timbre. Pregunta «¿qué suena?» y espera.','Прислушайтесь к звукам дома, например к часам или звонку. Спросите «что звучит?» и подождите.',2],
+  ['Ropa','Одежда','pants shirt sock','Al vestirlo, deja que elija entre dos prendas. Nombra la que señale.','Когда одеваете малыша, дайте выбрать из двух вещей. Назовите ту, что он покажет.',2],
+  ['A la mesa','Накрываем на стол','plate fork mug','Pongan juntos la mesa para un muñeco: plato, tenedor y taza. Túrnense para darle de comer.','Накройте вместе стол для игрушки: тарелка, вилка, чашка. По очереди кормите её.',2],
+  ['Buenas noches','Спокойной ночи','pillow moon star','Antes de dormir, despídanse de las cosas: «buenas noches, luna». Repitan cada noche la misma rutina.','Перед сном попрощайтесь с вещами: «Спокойной ночи, луна». Повторяйте этот ритуал каждый вечер.',2],
+  ['Me peino','Причёсываемся','head hair comb','Frente al espejo, péinense por turnos. Nombra la cabeza y el cabello mientras lo hacen.','Перед зеркалом причёсывайтесь по очереди. Называйте голову и волосы.',2],
+  ['A comer','Обед','rice corn carrot','En la comida, nombra lo que hay en su plato y espera a que señale. La zanahoria, cocida y en trozos blandos.','За едой называйте то, что лежит в тарелке, и подождите, пока малыш покажет. Морковку давайте варёной, мягкими кусочками.',3],
+  ['En el bosque','В лесу','owl rabbit bird','Escondan un peluche y búsquenlo juntos. Cuando aparezca, nómbralo y haz su sonido.','Спрячьте игрушку и ищите вместе. Когда найдёте, назовите её и издайте её звук.',3],
+  ['En el jardín','В саду','bee butterfly flower','Busquen flores en la calle o en un libro. Muevan la mano como una mariposa.','Найдите цветы на улице или в книжке. Помашите рукой, как бабочка.',3],
+  ['En el parque','В парке','tree leaf stone','En el parque, recojan hojas y piedras grandes, que no quepan en la boca. Nombra lo que él te dé.','В парке собирайте листья и крупные камни, которые не поместятся во рту. Называйте то, что малыш вам даёт.',3],
+  ['Año Nuevo','Новый год','christmas gift sled','Miren juntos el arbolito y un regalo envuelto. Pregunta «¿qué hay?» y ábranlo despacio.','Посмотрите вместе на ёлку и подарок в упаковке. Спросите «что там?» и откройте его медленно.',3]
 ];
+/* Orientative order: categories that children learn first in many languages come first (see EVIDENCIA.md). */
+const levels = [['Nivel 1 · Para empezar','Уровень 1 · Для начала'],['Nivel 2 · Más palabras','Уровень 2 · Новые слова'],['Nivel 3 · Para seguir','Уровень 3 · Дальше']];
 const modes = [
   ['Toca y escucha','Нажми и слушай','Una imagen, una palabra','Одна картинка, одно слово','cat','El niño toca la imagen para oír su nombre. Repite la palabra y añade una idea. Espera su respuesta.','Малыш нажимает на картинку и слышит слово. Повторите его, добавьте одно слово и ждите ответа.'],
   ['¿Dónde está?','Где это?','Elige entre dos imágenes','Выбор из двух картинок','train','Escuchen la palabra. Invítalo a señalar una de dos imágenes. Si elige la otra, nómbrala también.','Послушайте слово. Предложите показать одну из двух картинок. Если малыш выбрал другую, назовите и её.'],
-  ['Mira y recuerda','Посмотри и запомни','Encuentra la misma imagen','Найди ту же картинку','apple','Miren juntos la tarjeta. Cuando esté listo, ocúltala y ayúdale a encontrarla entre dos. Pueden volver a verla.','Рассмотрите картинку. Когда малыш будет готов, спрячьте её. Помогите найти её из двух. Можно посмотреть ещё раз.']
+  ['Mira y recuerda','Посмотри и запомни','Encuentra la misma imagen','Найди ту же картинку','apple','Miren juntos la tarjeta. Cuando esté listo, ocúltala y ayúdale a encontrarla entre dos. Pueden volver a verla.','Рассмотрите картинку. Когда малыш будет готов, спрячьте её. Помогите найти её из двух. Можно посмотреть ещё раз.'],
+  ['¿Cómo hace…?','Кто как говорит?','Sonidos de animales y cosas','Звуки животных и вещей','cow','Pregunta «¿cómo hace…?» y espera unos segundos: cualquier sonido o gesto es su turno. Después toca la imagen para ver el sonido y oír el nombre.','Спросите «как говорит…?» и подождите несколько секунд: любой звук или жест — это его ход. Потом нажмите на картинку, чтобы увидеть звук и услышать слово.']
 ];
 games.unshift(['p','¿Quién hace guau?','Кто говорит «гав»?','Busca un perro en un cuento o usa un peluche. Imita su ladrido.|Espera una mirada, un gesto o un sonido. Imítalo tú también.|Añade una palabra y deja que el perro se esconda. Sigan solo si le interesa.','Найдите собаку в книжке или возьмите игрушку. Полайте, как собачка.|Дождитесь взгляда, жеста или звука. Повторите за малышом.|Добавьте одно слово и спрячьте собачку. Продолжайте, пока малышу интересно.','Ав-ав! Собака. Собака спит.','¡Guau! Un perro. El perro duerme.']);
 const ideas = [
@@ -138,7 +235,8 @@ const ideas = [
 ];
 
 /* Spanish article for each card, used in phrases such as «¿Dónde está el gato?». */
-const articles = {dog:'el',cat:'el',car:'el',train:'el',house:'la',apple:'la',water:'el',milk:'la',sun:'el',nose:'la',book:'el',bread:'el',cheese:'el',table:'la',chair:'la',bed:'la',door:'la',egg:'el',spoon:'la',soup:'la',window:'la',snow:'la',rain:'la',cloud:'la',lemon:'el',umbrella:'el',lamp:'la',head:'la',cake:'el',pencil:'el'};
+const articles = {dog:'el',cat:'el',car:'el',train:'el',house:'la',apple:'la',water:'el',milk:'la',sun:'el',nose:'la',book:'el',bread:'el',cheese:'el',table:'la',chair:'la',bed:'la',door:'la',egg:'el',spoon:'la',soup:'la',window:'la',snow:'la',rain:'la',cloud:'la',lemon:'el',umbrella:'el',lamp:'la',head:'la',cake:'el',pencil:'el',
+  cow:'la',pig:'el',sheep:'la',duck:'el',hen:'la',chick:'el',horse:'el',bear:'el',lion:'el',owl:'el',rabbit:'el',bird:'el',fish:'el',frog:'la',turtle:'la',bee:'la',butterfly:'la',flower:'la',tree:'el',leaf:'la',stone:'la',moon:'la',star:'la',orange:'la',grape:'la',strawberry:'la',cookie:'la',juice:'el',yogurt:'el',corn:'el',rice:'el',carrot:'la',mouth:'la',ear:'la',hair:'el',comb:'el',shirt:'la',pants:'los',sock:'el',shoe:'el',coat:'el',cap:'la',ball:'la',doll:'la',bubble:'la',drum:'el',clock:'el',phone:'el',bus:'el',bike:'la',plane:'el',bath:'el',soap:'el',towel:'la',pillow:'la',plate:'el',fork:'el',mug:'la',christmas:'el',gift:'el',sled:'el'};
 /* Guided video call. {0} {1} {2} are the three words of the chosen topic in the caller's language; {0a} adds the Spanish article. */
 const callSteps = [
   ['hand','Hola y ¡cucú!','Привет и ку-ку!',
@@ -172,3 +270,23 @@ const callNote = {
   ru:'Сегодня короткий видеозвонок, 5–10 минут.\nПриготовьте: {words} (карточки или игрушки).\nСядьте рядом с малышом и поставьте телефон неподвижно, на уровне его глаз.\nКогда звучит слово, покажите на карточку или игрушку и повторите его.\nНе отвечайте за малыша — подождите несколько секунд.\nЕсли он устанет, прощаемся. Спасибо!'
 };
 
+
+/* Each sound word is also a diary word: it counts like any other word the child says.
+   «grrr» is shared by the bear and the lion; the ball uses the existing «¡pum! / бах» row. */
+{
+  const cap=t=>t.charAt(0).toUpperCase()+t.slice(1), seen=new Set(['pum|бах']);
+  for(const c of cards){
+    if(!c.snd)continue;
+    const pair=c.snd.es+'|'+c.snd.ru;
+    if(seen.has(pair)){c.z=W.find(w=>w.sound&&w.es===c.snd.es&&w.ru===c.snd.ru)?.id||'';continue}
+    seen.add(pair);
+    c.z='z_'+c.key;
+    const say=ruSay[c.key]?ruSay[c.key][1]:cap(c.ru)+' говорит';
+    const w={id:c.z,key:c.key,sound:true,es:c.snd.es,ru:c.snd.ru,
+      pes:['¡'+cap(c.snd.es)+'!',cap(articles[c.key])+' '+c.es+' hace ¡'+c.snd.es+'!'],
+      pru:[cap(c.snd.ru)+'!',say+': «'+c.snd.ru+'».']};
+    const at=W.findIndex(x=>x.id===c.id);
+    W.splice(at<0?W.length:at+1,0,w);
+  }
+  const ball=cards.find(c=>c.key==='ball');if(ball)ball.z='bah';
+}

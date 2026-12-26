@@ -23,7 +23,8 @@ types = {".webp":"image/webp",".svg":"image/svg+xml",".mp3":"audio/mpeg"}
 for group in ["es","ru","art"]:
     files = sorted(p for p in (root/"media"/group).iterdir() if p.suffix in types)
     assets[group] = {p.stem:as_url(p,types[p.suffix]) for p in files}
-assert len(assets["es"])==30 and assets["es"].keys()==assets["ru"].keys() <= assets["art"].keys()
+# Every recording has its drawing; cards without a recording ask the adult to say the word (see content.js).
+assert assets["es"].keys() <= assets["art"].keys() and assets["ru"].keys() <= assets["art"].keys() and len(assets["es"])>=len(assets["ru"])>=30
 js = "\n".join(read(name) for name in ["icons.js","content.js","sources.js","app.js"])
 start=js.index("const asset = ")
 end=js.index("const read = ",start)

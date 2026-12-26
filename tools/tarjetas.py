@@ -1,14 +1,15 @@
-"""Printable picture cards and a one-page video-call guide (A4 PDF).
+"""Printable picture cards, one topic per row, and a one-page video-call guide (A4 PDF).
 
 Usage: python3 tools/tarjetas.py [salida.pdf]
-Needs reportlab, fonttools and cairosvg (pip install reportlab fonttools cairosvg).
+Needs reportlab, fonttools, pillow and cairosvg (pip install reportlab fonttools pillow cairosvg).
 Print two copies: one for each home, so that both sides of a video call hold the same cards.
 """
-import io, sys, tempfile, json, re, subprocess
+import io, sys, tempfile, re
 from pathlib import Path
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 import cairosvg
+from PIL import Image
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
@@ -18,21 +19,23 @@ from reportlab.pdfgen import canvas
 root = Path(__file__).resolve().parent.parent
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else root.parent / "First-Words-Tarjetas.pdf"
 
-# Words and pictures come from content.js, so the cards match the app.
+# Words, topics, levels and sounds come from content.js, so the cards match the app.
 src = (root / "content.js").read_text(encoding="utf-8")
-rows = re.findall(r"\['(\w+)','\w+','([^']+)','([^']+)','[^']*','[^']*'\]", src.split("const cards")[1].split("].map")[0])
+block = src.split("const cards = [")[1].split("].map")[0]
+rows = re.findall(r"\['(\w+)','\w+','([^']+)','([^']+)','[^']*','[^']*'\]", block)
 words = {k: (es, ru) for k, es, ru in rows}
-assert len(words) == 30, len(words)
+assert len(words) == len(rows) >= 91, len(words)
 # Printed Spanish follows the way the family speaks (Monterrey). The app's recording says «coche».
 words["car"] = ("carro", words["car"][1])
-
-pages = [
-    ("dog cat car train house book", "Señala una imagen, nómbrala y espera su respuesta.", "Покажите картинку, назовите её и подождите ответа."),
-    ("head nose bed chair table door", "Toquen su nariz y después busquen una silla de verdad.", "Покажите свой нос, а потом найдите настоящий стул."),
-    ("apple lemon bread cheese milk egg", "Ofrece dos opciones. Si señala una, di su nombre.", "Предложите два варианта. Назовите то, что малыш покажет."),
-    ("spoon soup water cake pencil lamp", "Si dice «agua», añade una palabra. Prueba con «más agua».", "Если малыш говорит «вода», добавьте слово. Скажите «ещё воды»."),
-    ("sun cloud snow rain umbrella window", "Imiten con los dedos el sonido de la lluvia. Luego escuchen.", "Изобразите пальцами шум дождя. Потом послушайте."),
-]
+tblock = src.split("const topics = [")[1].split("];")[0]
+topics = re.findall(r"\['([^']+)','([^']+)','(\w+ \w+ \w+)','[^']*','[^']*',(\d)\]", tblock)
+assert len(topics) >= 32 and all(k in words for t in topics for k in t[2].split()), len(topics)
+levels = re.findall(r"\['(Nivel [^']+)','([^']+)'\]", src.split("const levels = [")[1].split("];")[0])
+sounds = {k: (es, ru) for k, es, ru in re.findall(r"(\w+):\['([^']+)','([^']+)'\]", src.split("const sounds = {")[1].split("};")[0])}
+assert len(levels) == 3 and len(sounds) >= 26
+# Level 1 first; inside a level, the order of content.js.
+topics = sorted(topics, key=lambda t: int(t[3]))
+pages = [topics[i:i + 3] for i in range(0, len(topics), 3)]
 
 tmp = Path(tempfile.mkdtemp())
 for name, weight in (("Nunito-Bold", 850), ("Nunito-Text", 600)):
@@ -42,16 +45,27 @@ for name, weight in (("Nunito-Bold", 850), ("Nunito-Text", 600)):
     font.save(tmp / f"{name}.ttf")
     pdfmetrics.registerFont(RLFont(name, str(tmp / f"{name}.ttf")))
 
+_pictures = {}
 def picture(key):
-    svg = root / "media" / "art" / f"{key}.svg"
-    if svg.exists():
-        return ImageReader(io.BytesIO(cairosvg.svg2png(url=str(svg), output_width=600, output_height=600)))
-    return ImageReader(str(root / "media" / "art" / f"{key}.webp"))
+    """Each drawing once, on white, at most 420 px and as JPEG: a light file that still prints sharp at card size."""
+    if key not in _pictures:
+        svg = root / "media" / "art" / f"{key}.svg"
+        if svg.exists():
+            im = Image.open(io.BytesIO(cairosvg.svg2png(url=str(svg), output_width=420, output_height=420)))
+        else:
+            im = Image.open(root / "media" / "art" / f"{key}.webp")
+        im = im.convert("RGBA")
+        bg = Image.new("RGB", im.size, (255, 255, 255))
+        bg.paste(im, mask=im.split()[3])
+        bg.thumbnail((420, 420), Image.LANCZOS)
+        buf = io.BytesIO(); bg.save(buf, "JPEG", quality=84); buf.seek(0)
+        _pictures[key] = ImageReader(buf)
+    return _pictures[key]
 
 INK, GREEN, MUTED, LINE = (0.145, 0.243, 0.227), (0.125, 0.388, 0.329), (0.32, 0.41, 0.37), (0.55, 0.62, 0.58)
 W, H = A4
 M = 36
-CREDIT = "© 2012 Art4Apps.org · © 2022 Timothée Giet / CC BY-SA 4.0. Leche, lluvia, nieve y nube: dibujos de First-Words, CC BY-SA 4.0."
+CREDIT = "Dibujos © 2012 Art4Apps.org · © 2022 Timothée Giet / CC BY-SA 4.0. Leche, lluvia, nieve y nube: dibujos de First-Words, CC BY-SA 4.0."
 
 def header(c, n, total, es, ru):
     c.setFillColorRGB(*INK); c.setFont("Nunito-Bold", 15)
@@ -63,25 +77,43 @@ def header(c, n, total, es, ru):
 def footer(c, text):
     c.setFont("Nunito-Text", 7); c.setFillColorRGB(*MUTED); c.drawString(M, M - 14, text)
 
+def fit(c, text, font, size, width):
+    while size > 9 and c.stringWidth(text, font, size) > width:
+        size -= 0.5
+    return size
+
 total = len(pages) + 1
 c = canvas.Canvas(str(out), pagesize=A4)
 c.setTitle("Primeras palabras / Первые слова · Tarjetas"); c.setAuthor("First-Words")
-for n, (keys, es, ru) in enumerate(pages, 1):
-    header(c, n, total, es, ru)
+for n, group in enumerate(pages, 1):
+    lv = sorted({int(t[3]) for t in group})
+    names = [levels[i - 1] for i in lv]
+    header(c, n, total, " · ".join(x[0] for x in names) + ". Recorta por la línea. El sonido va bajo el nombre: dilo antes o después de la palabra.",
+           " · ".join(x[1] for x in names) + ". Вырежьте по линии. Звук написан под словом: скажите его до или после слова.")
     top, bottom = H - M - 52, M
-    cw, ch = (W - 2 * M) / 2, (top - bottom) / 3
-    c.setStrokeColorRGB(*LINE); c.setLineWidth(0.6); c.setDash(3, 3)
-    c.rect(M, bottom, W - 2 * M, top - bottom)
-    c.setDash()
-    c.line(M + cw, bottom, M + cw, top)
-    for r in (1, 2): c.line(M, bottom + r * ch, W - M, bottom + r * ch)
-    for i, key in enumerate(keys.split()):
-        x, y = M + (i % 2) * cw, top - (i // 2 + 1) * ch
-        size = ch * 0.56
-        c.drawImage(picture(key), x + (cw - size) / 2, y + ch - size - 12, size, size, mask="auto", preserveAspectRatio=True)
-        w_es, w_ru = words[key]
-        c.setFillColorRGB(*INK); c.setFont("Nunito-Bold", 21); c.drawCentredString(x + cw / 2, y + ch * 0.2, w_es)
-        c.setFillColorRGB(*GREEN); c.setFont("Nunito-Bold", 18); c.drawCentredString(x + cw / 2, y + ch * 0.07, w_ru)
+    cw, rh = (W - 2 * M) / 3, (top - bottom) / 3
+    for r, (tes, tru, keys, level) in enumerate(group):
+        y0 = top - (r + 1) * rh
+        c.setFillColorRGB(*GREEN); c.setFont("Nunito-Bold", 11)
+        c.drawString(M + 4, y0 + rh - 15, f"{tes}  /  {tru}")
+        c.setStrokeColorRGB(*LINE); c.setLineWidth(0.6); c.setDash(3, 3)
+        ch = rh - 22
+        c.rect(M, y0 + 2, W - 2 * M, ch)
+        c.line(M + cw, y0 + 2, M + cw, y0 + 2 + ch); c.line(M + 2 * cw, y0 + 2, M + 2 * cw, y0 + 2 + ch)
+        c.setDash()
+        for i, key in enumerate(keys.split()):
+            x = M + i * cw
+            size = ch * 0.56
+            c.drawImage(picture(key), x + (cw - size) / 2, y0 + 2 + ch - size - 8, size, size, preserveAspectRatio=True)
+            w_es, w_ru = words[key]
+            fs = fit(c, w_es, "Nunito-Bold", 19, cw - 12)
+            c.setFillColorRGB(*INK); c.setFont("Nunito-Bold", fs); c.drawCentredString(x + cw / 2, y0 + 2 + ch * 0.27, w_es)
+            fs = fit(c, w_ru, "Nunito-Bold", 16, cw - 12)
+            c.setFillColorRGB(*GREEN); c.setFont("Nunito-Bold", fs); c.drawCentredString(x + cw / 2, y0 + 2 + ch * 0.15, w_ru)
+            if key in sounds:
+                s_es, s_ru = sounds[key]
+                c.setFillColorRGB(*MUTED); c.setFont("Nunito-Text", 10.5)
+                c.drawCentredString(x + cw / 2, y0 + 2 + ch * 0.05, f"¡{s_es[0].upper() + s_es[1:]}!   ·   {s_ru[0].upper() + s_ru[1:]}!")
     footer(c, CREDIT)
     c.showPage()
 
