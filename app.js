@@ -1,0 +1,458 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const modal = $('dialog');
+const safe = value => String(value??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const icon = key => `<span class="icon" aria-hidden="true">${icons[key]||''}</span>`;
+const art = key => `<img src="${asset('art',key)}" alt="" draggable="false">`;
+const asset = (type,key) => `media/${type}/${key}.${type==='art'?'webp':'mp3'}`;
+const read = (key,fallback) => {
+  try {return JSON.parse(localStorage.getItem('pp-'+key)) ?? fallback}
+  catch {return fallback}
+};
+function save(key,value) {
+  try {localStorage.setItem('pp-'+key,JSON.stringify(value))}
+  catch {notice(L('El navegador no pudo guardar. Los cambios durarán solo esta sesión.','Браузер не сохранил изменения. Они действуют до закрытия страницы.'))}
+}
+const L=(es,ru)=>ui==='ru'?ru:es;
+const phrase=(es,ru)=>voice==='ru'?ru:es;
+const label=(arr,i=0)=>L(arr[i],arr[i+1]);
+let ui=read('ui','es')==='ru'?'ru':'es';
+let voice=read('sp',ui)==='ru'?'ru':'es';
+let data=read('data',{});
+let topic=0, idea=0, activity=0, current=0, page='jugar', query='', waitTimer;
+let session=null, player=null, previousFocus;
+const tabs=[['jugar','Jugar','Игры','blocks'],['hoy','Semana','Неделя','star'],['palabras','Diario','Дневник','notebook-pen'],['guia','Guía','Советы','book-open']];
+const button=(action,txt,cls='',attr='')=>`<button type="button" data-action="${action}" class="${cls}" ${attr}>${txt}</button>`;
+const link=(name,url)=>`<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${safe(name)}</a>`;
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const all=()=>[...W,...Object.entries(data).filter(([k,v])=>/^words\/c_[a-z0-9_-]+$/i.test(k)&&v&&!v.gone)
+  .map(([k,v])=>({id:k.slice(6),es:v.wes||'',ru:v.wru||'',own:true}))];
+const names=w=>[w[ui],w[ui==='es'?'ru':'es']].filter(Boolean).map(safe).join(' · ');
+const statusOf=(id,l)=>Number(data['words/'+id]?.[l])||0;
+const targets=()=>{let a=all(),t=(data['meta/plan']?.targets||['day','esche','myach','sobaka']).map(id=>a.find(w=>w.id===id)).filter(Boolean);return t.length?t:[W[0]]};
+function notice(msg=''){$('notice').hidden=!msg;$('notice').textContent=msg}
+function put(key,patch){data[key]={...data[key],...patch};save('data',data)}
+function stopVoice(){
+  if(player){player.onerror=null;player.pause();player=null}
+}
+function listen(key) {
+  stopVoice();
+  if(!cards.some(c=>c.key===key)||document.hidden)return;
+  if($('soundStatus'))$('soundStatus').textContent='';
+  const track=new Audio(asset(voice,key));
+  track.volume=0.65;
+  player=track;
+  const failed=()=>{
+    if(player!==track)return;
+    const w=cards.find(c=>c.key===key);
+    const msg=L('Audio no disponible. Dilo tú. ','Звук недоступен. Произнесите слово сами. ')+w[voice];
+    if(modal.open && $('soundStatus'))$('soundStatus').textContent=msg;
+    else notice(msg);
+  };
+  track.onerror=failed;
+  track.play().catch(failed);
+}
+function show(content,kind='sheet') {
+  if(!modal.open) previousFocus=document.activeElement;
+  modal.className=kind;
+  modal.innerHTML=content;
+  if(!modal.open) modal.showModal();
+  document.body.classList.add('inDialog');
+  modal.scrollTop=0;
+  modal.querySelector('#title')?.focus({preventScroll:true});
+}
+function closeModal(){
+  clearTimeout(session?.timeout);
+  session=null;
+  stopVoice();
+  modal.close();
+  modal.innerHTML='';
+  document.body.classList.remove('inDialog');
+  if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
+}
+const title=(name)=>`<h2 id="title" tabindex="-1">${name}</h2>`;
+const closeBtn=()=>button('close',icon('x'),'circle',`aria-label="${L('Cerrar','Закрыть')}"`);
+function languageSelect(inGame=false){
+  return `<label class="voice">${icon('volume-2')}<select id="${inGame?'gameVoice':'voice'}" aria-label="${L('Idioma del juego','Язык игры')}">
+  <option value="es" ${voice==='es'?'selected':''}>Español</option>
+  <option value="ru" ${voice==='ru'?'selected':''}>Русский</option></select>${icon('chevron-down')}</label>`;
+}
+function render() {
+  clearInterval(waitTimer);
+  stopVoice();
+  document.documentElement.lang=ui;
+  $('header').innerHTML=`<div class="wrap bar"><a class="brand" href="#jugar">${art('book')}${L('Primeras palabras','Первые слова')}</a>
+    <nav>${tabs.map(([id,es,ru,i])=>`<a href="#${id}" ${id===page?'aria-current="page"':''}>${icon(i)}${L(es,ru)}</a>`).join('')}</nav>
+    <div class="locale" role="group" aria-label="${L('Idioma del menú','Язык меню')}">${['es','ru'].map(l=>button('menu:'+l,l==='es'?'ES':'RU','',`lang="${l}" aria-label="${l==='es'?'Español':'Русский'}" aria-pressed="${l===ui}"`)).join('')}</div></div>`;
+  $('main').innerHTML=({jugar:home,hoy:week,palabras:diary,guia:guide})[page]();
+  $('foot').innerHTML=`<div class="wrap row between">${icon('shield-check')}<span>${L('Diario privado en este navegador','Дневник хранится в этом браузере')}</span>${button('credits',L('Fuentes y créditos','Источники и авторы'),'text')}</div>`;
+  if(page==='palabras')listWords();
+}
+function go(){
+  if(session){finish();return}
+  if(modal.open)closeModal();
+  page=tabs.find(t=>t[0]===location.hash.slice(1))?.[0]||'jugar';
+  notice();render();window.scrollTo(0,0);
+}
+const ideasList=(m)=>games.map((a,i)=>a[0]===m?button('idea:'+i,`${icon(m==='v'?'video':'hand')}<span>${label(a,1)}</span>${icon('chevron-right')}`,'ideaLink'):'').join('');
+function home(){
+  return `<div class="wrap home">
+    <section class="hero">
+      <div class="heroText"><p class="eyebrow">${icon('leaf')}${L('Juego sin pantalla','Игра без экрана')}</p>
+      <h1>${label(games[idea],1)}</h1><p>${label(ideas[idea],1)}</p>
+      <div class="row">${button('idea:'+idea,L('Cómo jugar','Как играть')+icon('arrow-right'),'primary') }
+      ${button('shuffle',icon('shuffle')+L('Otro juego','Другая игра'),'text')}</div></div>
+      <div class="heroImage">${art(ideas[idea][0])}</div>
+    </section>
+    <section><div class="row between heading"><div><h2>${L('Juntos en pantalla','Вместе у экрана')}</h2>
+    <p>${L('Desde los 2 años con un adulto · Hasta 2 min','От 2 лет со взрослым · До 2 минут')}</p></div>${languageSelect()}</div>
+    <div class="modes">${modes.map((mode,i)=>button('mode:'+i,
+      `<span class="picture">${art(mode[4])}</span><span class="cardText"><strong>${label(mode)}</strong><small>${label(mode,2)}</small></span><span class="go">${icon('arrow-right')}</span>`,'mode tone'+i)).join('')}</div></section>
+    <section class="more"><h2>${L('Para jugar en familia','Семейные игры')}</h2>
+    <details><summary>${L('Sin pantalla','Без экрана')}</summary><div class="grid">${ideasList('p')}</div></details>
+    <details><summary>${L('Por videollamada','По видеосвязи')}</summary><div class="grid">${ideasList('v')}</div></details></section></div>`;
+}
+function showIdea(i){
+  const a=games[i];
+  show(`<div class="row between"><p class="eyebrow">${a[0]==='p'?L('Sin pantalla','Без экрана'):L('Videollamada','Видеосвязь')}</p>${closeBtn()}</div>
+    ${title(label(a,1))}<ol>${label(a,3).split('|').map(x=>`<li>${x}</li>`).join('')}</ol>
+    <p class="quote" lang="${voice}">${phrase(a[6],a[5])}</p>
+    <p>${L('Sigue su interés. Una mirada o un gesto también cuentan.','Следуйте за интересом малыша. Взгляд или жест — тоже ответ.')}</p>
+    ${button('close',L('Listo','Готово'),'primary wide')}`);
+}
+function setup(){
+  const m=modes[activity];
+  show(`<div class="row between"><p class="eyebrow">${icon('hand')}${L('Para el adulto','Для взрослых')}</p>${closeBtn()}</div>
+  ${title(label(m))}<p>${label(m,5)}</p>
+  <div class="row between"><b>${L('Idioma del juego','Язык игры')}</b>${languageSelect(true)}</div>
+  <label class="field">${L('Palabras para explorar','Слова для игры')}<select id="topic">${topics.map((t,i)=>`<option value="${i}" ${i===topic?'selected':''}>${label(t)}</option>`).join('')}</select></label>
+  <div class="samples">${topicCards().map(c=>button('say:'+c.key,art(c.key)+`<span lang="${voice}">${c[voice]}</span>`)).join('')}</div>
+  <p class="soft">${L('Tres turnos o dos minutos. Usa una pantalla grande sin reflejos y volumen bajo. Puede señalar y tú tocar.','Три хода или две минуты. Выберите большой экран без бликов и тихий звук. Малыш может показать, а вы нажмёте.')}</p>
+  <label class="consent"><input type="checkbox" id="together">${L('Ya cumplió 2 años y jugaremos juntos.','Малышу уже есть 2 года. Будем играть вместе.')}</label>
+  <p id="soundStatus" role="status"></p>
+  ${button('start',L('Empezar juntos','Начать игру')+icon('arrow-right'),'primary wide','disabled')}
+  ${button('offline',L('Prefiero jugar sin pantalla','Лучше без экрана'),'text wide')}`);
+}
+function topicCards(){return topics[topic][2].split(' ').map(k=>cards.find(c=>c.key===k))}
+function start(){
+  if(!$('together')?.checked||session)return;
+  stopVoice();
+  session={deck:topicCards(),index:0,until:Date.now()+120000,timeout:setTimeout(finish,120000)};
+  turn();
+}
+function turn(){
+  const s=session;
+  s.card=s.deck[s.index];
+  const other=s.deck[(s.index+1+Math.floor(Math.random()*2))%3];
+  s.options=Math.random()<.5?[s.card,other]:[other,s.card];
+  s.reveal=activity===2;
+  board();
+  if(activity===1&&!s.muted)listen(s.card.key);
+}
+function board(){
+  const s=session, c=s.card;
+  const single=activity===0||s.reveal;
+  const heading=activity===0?L('Toca y escucha','Нажми и слушай'):s.reveal?L('Mira conmigo','Посмотри со мной'):activity===1?L('¿Dónde está?','Где это?'):L('¿Cuál viste?','Что ты видел?');
+  const tile=w=>button('choose:'+w.key,art(w.key)+(single?`<strong lang="${voice}">${w[voice]}</strong>`:''),'tile',`aria-label="${w[voice]}" lang="${voice}"`);
+  show(`<div class="gameWrap">
+    <div class="row between gameTop">${button('finish',icon('circle-stop')+L('Terminar','Закончить'),'stop')}<span class="dots" aria-hidden="true">${s.deck.map((_,i)=>`<i class="${i===s.index?'here':''}"></i>`).join('')}</span>
+    ${button('mute',icon(s.muted?'ear':'volume-2')+L(s.muted?'Activar voz':'Silenciar',s.muted?'Вкл. звук':'Без звука'),'stop',`aria-pressed="${!!s.muted}"`)}</div>
+    <div class="question">${title(heading)}
+    ${activity===1?button('repeat',icon('volume-2')+`<span lang="${voice}">${c[voice]}</span>`,'repeat',s.muted?'disabled':''):''}</div>
+    <div class="tiles ${single?'one':'pair'}">${(single?[c]:s.options).map(tile).join('')}</div>
+    <div class="feedback"><p id="hint" aria-live="polite">${single?`<span lang="${voice}">${c.phrase[voice]}</span>`:L('También puedes señalar.','Можно показать пальцем.')}</p><p role="status" id="soundStatus"></p></div>
+    <div class="controls row">
+    ${activity===2&&!s.reveal?button('look',icon('rotate-ccw')+L('Volver a ver','Посмотреть'),'text'):''}
+    ${s.reveal?button('hide',L('Ocultar y buscar','Спрятать и найти')+icon('arrow-right'),'primary'):
+      button('next',(s.index===2?L('A descansar','Отдохнуть'):L('Siguiente','Дальше'))+icon('arrow-right'),'primary')}</div></div>`,'game');
+}
+function choose(key,b){
+  const s=session, w=s.deck.find(c=>c.key===key);
+  if(!w)return;
+  if(!s.muted)listen(key);
+  if(activity===0||s.reveal)return;
+  modal.querySelectorAll('.tile').forEach(el=>el.classList.remove('picked'));
+  b.classList.add('picked');
+  const right=key===s.card.key;
+  $('hint').innerHTML=`<span lang="${voice}">${right?w.phrase[voice]:w[voice]}</span>`+
+    (right?'':(activity===1?phrase(' · ¿Dónde está? ',' · Где? ')+s.card[voice]:L(' · Mira de nuevo',' · Посмотри ещё раз')));
+}
+function finish(){
+  if(!session||session.done)return;
+  session.done=true;
+  clearTimeout(session.timeout);stopVoice();
+  show(`<div class="end">${icon('leaf') }${title(L('Ahora, sin pantalla','Теперь без экрана'))}
+    <p>${label(topics[topic],3)}</p>
+    ${button('adult',L('Volver al menú de adultos','Вернуться в меню для взрослых'),'text')}</div>`,'game');
+}
+function adultReturn(){
+  if(!session?.done)return;
+  const a=3+Math.floor(Math.random()*5),b=2+Math.floor(Math.random()*4);
+  session.answer=a+b;
+  show(`<div class="end">${title(L('Para el adulto','Для взрослых'))}
+    <label class="field">${L('Resuelve para volver al menú','Решите пример, чтобы вернуться')}<b>${a} + ${b}</b>
+    <input id="answer" type="text" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+    <span role="status" id="answerStatus"></span>${button('return',L('Volver al menú','В меню'),'primary')}</div>`,'game');
+  $('answer').focus();
+}
+
+
+// Adult tools. A game tap never changes these records.
+function reps(id,d=day()){return data['reps/'+d+'_'+id]?.n||0}
+const heading=(name,copy,extra='')=>`<div class="row between heading"><div><h1>${name}</h1><p>${copy}</p></div>${extra}</div>`;
+function week(){
+  const t=targets();
+  if(current>=t.length)current=0;
+  const w=t[current], n=reps(w.id), phrases=w['p'+voice]||[], card=cards.find(c=>c.id===w.id);
+  const days=[6,5,4,3,2,1,0].map(i=>{
+    const d=day(i),date=new Date(d+'T12:00:00');
+    return [date.toLocaleDateString(ui,{weekday:'short'}),Object.keys(data).filter(k=>k.startsWith('reps/'+d+'_')).reduce((sum,k)=>sum+Number(data[k].n||0),0)];
+  });
+  const max=Math.max(...days.map(d=>d[1]),1);
+  const tip=tips[new Date().getDay()];
+  return `<div class="wrap simple">${heading(L('Palabras de la semana','Слова недели'),L('Elige hasta seis con la estrella del diario.','Отметьте звёздочкой до шести слов в дневнике.'),languageSelect())}
+    <div class="row picks">${t.map((item,i)=>button('pick:'+i,safe(item[voice]||item.es||item.ru),'',`aria-pressed="${i===current}"`)).join('')}</div>
+    <section class="panel feature">
+    ${card?art(card.key):''}
+    <div><h2 lang="${voice}">${safe(w[voice]||w.es||w.ru)}</h2>
+    <p>${names(w)}</p>
+    ${phrases.length?`<p class="example" lang="${voice}">${safe(phrases[n%phrases.length])}</p>`:''}
+    <div class="row">${button('count',L('La dije','Произнесено')+' · '+n,'primary') }
+    ${n?button('undo',icon('minus')+L('Quitar una','Убрать одно')):''}
+    ${card?button('say:'+card.key,icon('volume-2')+card[voice]):''}</div></div></section>
+    <div class="grid"><section class="panel"><h2>${label(tip)}</h2><p>${label(tip,2)}</p>
+    ${button('wait',icon('clock')+L('Pausa opcional · 10 s','Пауза по желанию · 10 с'))}
+    <p id="waiting">${L('Si responde antes, contesta en ese momento.','Если ребёнок ответит раньше, сразу откликнитесь.')}</p></section>
+    <section class="panel"><h2>${L('Últimos siete días','Последние семь дней')}</h2>
+    <p>${L('Veces que anotaste haber dicho una palabra.','Сколько раз вы отметили, что произнесли слово.')}</p>
+    <div class="bars">${days.map(([d,num])=>`<div><b>${num}</b><i style="height:${Math.max(3,num/max*76)}px"></i>${d}</div>`).join('')}</div></section></div>
+    </div>`;
+}
+function counts(){
+  let a=all();
+  return ['es','ru'].map(l=>a.filter(w=>w[l]&&statusOf(w.id,l)===2).length);
+}
+function diary(){
+  let [es,ru]=counts();
+  return `<div class="wrap simple">
+    ${heading(L('Diario de palabras','Дневник слов'),L('Anota lo que observas al jugar y hablar en familia.','Записывайте свои наблюдения за игрой и общением в семье.'),button('summary',icon('copy')+L('Ver resumen','Сводка')))}
+    <div class="panel totals"><h2>${L('Palabras que dice','Слова, которые произносит')}</h2>
+    <p class="big">${es} ES <span>+</span> ${ru} RU <span>=</span> ${es+ru}</p>
+    <p>${L('Se cuentan las dos formas si usa ambos idiomas. Este registro familiar no evalúa el desarrollo.','Если малыш говорит слово на двух языках, учитываются обе формы. Дневник не оценивает развитие.')}</p></div>
+    <details class="panel" id="addWord"><summary>${L('Agregar palabra','Добавить слово')}</summary>
+    <form id="newWord"><div class="grid"><label>Español<input name="es" lang="es" maxlength="40" autocomplete="off"></label><label>Русский<input name="ru" lang="ru" maxlength="40" autocomplete="off"></label></div>
+    <p>${L('Escribe una o ambas formas y después marca qué entiende o dice.','Введите слово на одном или двух языках, затем отметьте, понимает малыш его или произносит.')}</p>
+    <button class="primary">${L('Guardar','Сохранить')}</button></form></details>
+    <label class="field">${L('Buscar en el diario','Поиск в дневнике')}<input type="search" id="filter" value="${safe(query)}" autocomplete="off"></label>
+    <p>${L('Toca cada idioma para cambiar entre «Sin anotar», «Entiende» y «Dice».','Нажмите на язык, чтобы выбрать «Нет записи», «Понимает» или «Говорит».')}</p>
+    <div id="words"></div></div>`;
+}
+function listWords(){
+  const ids=targets().map(w=>w.id);
+  const labels=[L('Sin anotar','Нет записи'),L('Entiende','Понимает'),L('Dice','Говорит')];
+  const result=all().filter(w=>[w.es,w.ru,w.id==='mashina'?'coche':''].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  $('words').innerHTML=result.map(w=>`<div class="wordRow">
+    ${button('star:'+w.id,icon('star'),'star',`aria-pressed="${ids.includes(w.id)}" aria-label="${L('Practicar','Повторять')} ${names(w)}"`)}
+    <strong>${names(w)} ${w.own?button('delete:'+w.id,L('Borrar','Удалить'),'text small'):''}</strong>
+    <div class="states">${['es','ru'].map(l=>{
+      const num=statusOf(w.id,l);
+      return button('state:'+w.id+':'+l,l.toUpperCase()+' · '+labels[num],'s'+num,w[l]?'':'disabled');
+    }).join('')}</div></div>`).join('')||L('Sin coincidencias','Нет совпадений');
+}
+function report(){
+  const [es,ru]=counts();
+  const lines=[L('Notas familiares','Семейные заметки')+' · '+day(),es+' ES + '+ru+' RU'];
+  for(const lang of ['es','ru']){
+    for(const num of [2,1]){
+      const words=all().filter(w=>w[lang]&&statusOf(w.id,lang)===num).map(w=>w[lang]);
+      lines.push(lang.toUpperCase()+' · '+(num===2?L('Dice','Говорит'):L('Entiende sin decir','Понимает, пока не говорит'))+' — '+(words.join(', ')||'—'));
+    }
+  }
+  lines.push('',L('Observaciones para comentar en consulta','Для обсуждения с врачом'));
+  for(const [k,es,ru] of checks)lines.push(L(es,ru)+' '+({y:L('Sí','Да'),n:L('No','Нет'),q:L('No sé','Не знаю')}[data['check/'+k]?.a]||'—'));
+  return lines.join('\n');
+}
+function summary(){
+  show(`<div class="row between">${title(L('Resumen familiar','Сводка для семьи'))}${closeBtn()}</div>
+    <textarea id="summary" rows="12" readonly aria-label="${L('Resumen','Сводка')}">${safe(report())}</textarea>
+    <p>${L('Incluye datos privados. Solo se copia cuando lo pides.','Здесь личные данные. Копирование только по вашей команде.')}</p>
+    ${button('copy',L('Copiar resumen','Скопировать'),'primary wide')}`);
+}
+function guide(){
+  return `<div class="wrap simple">
+    ${heading(L('Guía para la familia','Советы для семьи'),L('Elige una idea y pruébala en una rutina de casa.','Выберите один приём и попробуйте его дома.'))}
+    <section class="panel"><h2>${L('Cómo acompañarlo','Как играть вместе')}</h2>
+    ${evidence.map(([es,ru,desc,descRu,...links])=>`<details><summary>${L(es,ru)}</summary><p>${L(desc,descRu)}</p><div class="row refs">${links.map(a=>link(...a)).join('')}</div></details>`).join('')}</section>
+    <section class="panel"><h2>${L('Ideas para conversar','Идеи для общения')}</h2>
+    ${tips.map(t=>`<details><summary>${label(t)}</summary><p>${label(t,2)}</p></details>`).join('')}</section>
+    <section class="panel"><h2>${L('Para la consulta','К визиту к врачу')}</h2>
+    <p>${L('Estas preguntas sirven para recordar ejemplos a los 2 años. No son una prueba clínica. Si ha perdido habilidades o te preocupa la audición o el lenguaje, coméntalo pronto con el pediatra.','Эти вопросы помогают вспомнить примеры к двум годам. Это не медицинская оценка. Если ребёнок потерял навыки или вас беспокоит его слух или речь, обратитесь к педиатру.')}</p>
+    ${checks.map(([k,es,ru])=>`<div class="checkrow"><span>${L(es,ru)}</span><div class="row">${[['y','Sí','Да'],['n','No','Нет'],['q','No sé','Не знаю']].map(([v,x,y])=>button('check:'+k+':'+v,L(x,y),'',`aria-pressed="${data['check/'+k]?.a===v}"`)).join('')}</div></div>`).join('')}
+    ${button('summary',L('Ver resumen','Сводка'),'primary')}
+    </section>
+    <section class="panel"><h2>${L('Privacidad','Конфиденциальность')}</h2>
+    <p>${L('El diario solo está en este navegador y puede perderse si borras sus datos o cambias de dispositivo o archivo. Cualquier persona con acceso al navegador podría leerlo. No hay cuenta, micrófono, cámara ni analítica. Los enlaces de las fuentes abren sitios externos.','Дневник хранится в этом браузере и может пропасть при очистке данных или смене устройства или файла. Любой пользователь браузера может его прочесть. Нет аккаунта, микрофона, камеры или аналитики. Ссылки на источники открывают внешние сайты.')}</p>
+    ${button('reset',L('Borrar registros locales','Удалить местные записи'),'text')}</section></div>`;
+}
+function credits(){
+  show(`<div class="row between">${title(L('Fuentes y créditos','Источники и авторы'))}${closeBtn()}</div>
+    <p>${L('La guía reúne los estudios y las recomendaciones para familias.','Исследования и рекомендации собраны в разделе советов.')}</p>
+    ${button('guide',L('Consultar estudios','К исследованиям'))}
+    <h3>${L('Ilustraciones','Иллюстрации')}</h3>
+    <p>© 2012 Art4Apps.org · © 2022 Timothée Giet · ${link('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/')} · ${link('KDE / README',sourceBase+'words/words-webp/README')}</p>
+    <p>${['ball','bubble','block'].map(k=>link(k+'.webp',sourceBase+'words/words-webp/'+k+'.webp')).join(' · ')}</p>
+    <h3>${L('Grabaciones en español','Записи на испанском')}</h3>
+    <p>© 2011 Smart4Kids.com · ${link('CC BY-SA',sourceBase+'voices/LICENSE')} · OGG → MP3</p>
+    <h3>${L('Grabaciones en ruso','Записи на русском')}</h3>
+    <p>Wikimedia Commons · ${link('Russian Intensive · MP3',voiceSource)}</p>
+    ${recordings.map(([k,w,author,l,u,url])=>`<details><summary>${cards.find(c=>c.key===k).es} · ${w}</summary>
+      <p>${link('Art4Apps',sourceBase+'words/words-webp/'+k+'.webp')} · ${link('Smart4Kids',sourceBase+'voices/es/words/'+k+'.ogg')} · ${link(w,url)} © ${safe(author)} · ${link(l,u)}</p></details>`).join('')}
+    <p>${link('Nunito · OFL','https://github.com/google/fonts/tree/main/ofl/nunito')} · ${link('Lucide · ISC / MIT','https://github.com/lucide-icons/lucide/blob/main/LICENSE')}</p>`);
+}
+
+
+function refresh(action){
+  render();
+  const old=[...document.querySelectorAll('[data-action]')].find(el=>el.dataset.action===action);
+  old?.focus({preventScroll:true});
+}
+function waitTurn(el){
+  clearInterval(waitTimer);
+  let secs=10;
+  el.disabled=true;
+  waitTimer=setInterval(()=>{
+    secs--;
+    $('waiting').textContent=secs?secs+' s':L('Responde a lo que hizo o sigue jugando.','Откликнитесь или продолжайте игру.');
+    if(!secs){el.disabled=false;clearInterval(waitTimer)}
+  },1000);
+}
+function playAction(act,arg,el){
+  const s=session;
+  if(s.done){
+    if(act==='adult')adultReturn();
+    if(act==='return'&&$('answer')){
+      if(Number($('answer').value)===s.answer){closeModal();go()}
+      else {$('answerStatus').textContent=L('Prueba de nuevo','Попробуйте ещё раз');$('answer').select()}
+    }
+    return;
+  }
+  if(Date.now()>=s.until||act==='finish')return finish();
+  switch(act){
+    case 'repeat': if(!s.muted)listen(s.card.key); break;
+    case 'choose': choose(arg,el); break;
+    case 'look': case 'hide': stopVoice();s.reveal=act==='look';board();break;
+    case 'mute':
+      stopVoice();s.muted=!s.muted;
+      el.innerHTML=icon(s.muted?'ear':'volume-2')+L(s.muted?'Activar voz':'Silenciar',s.muted?'Вкл. звук':'Без звука');
+      el.setAttribute('aria-pressed',s.muted);
+      if($('dialog').querySelector('.repeat'))$('dialog').querySelector('.repeat').disabled=s.muted;
+      break;
+    case 'next': stopVoice();if(++s.index>=s.deck.length)finish();else turn();break;
+  }
+}
+document.addEventListener('click',async event=>{
+  const el=event.target.closest('button[data-action]');
+  if(!el||el.disabled)return;
+  const action=el.dataset.action;
+  const [act,arg,other]=action.split(':');
+  if(session){playAction(act,arg,el);return}
+  notice();
+  if(act!=='say')stopVoice();
+  switch(act){
+    case 'menu': ui=arg;save('ui',ui);refresh(action);break;
+    case 'credits': credits();break;
+    case 'guide': closeModal();location.hash='guia';go();break;
+    case 'close':closeModal();break;
+    case 'idea':showIdea(+arg);break;
+    case 'offline':showIdea(idea);break;
+    case 'shuffle':idea=(idea+1)%ideas.length;refresh(action);break;
+    case 'mode':activity=+arg;setup();break;
+    case 'start':start();break;
+    case 'say':listen(arg);break;
+    case 'pick':current=+arg;refresh(action);break;
+    case 'wait':waitTurn(el);break;
+    case 'count':case 'undo':{
+      const id=targets()[current].id;
+      put('reps/'+day()+'_'+id,{d:day(),n:Math.max(0,reps(id)+(act==='count'?1:-1))});
+      refresh(action);break;
+    }
+    case 'state':put('words/'+arg,{[other]:(statusOf(arg,other)+1)%3});refresh(action);break;
+    case 'star':{
+      let ids=targets().map(w=>w.id);
+      if(ids.includes(arg)){
+        if(ids.length===1)return notice(L('Elige otra antes de quitar la última.','Сначала выберите другое слово.'));
+        ids=ids.filter(id=>id!==arg);
+      }else{
+        if(ids.length>=6)return notice(L('Quita una estrella antes de añadir otra.','Сначала снимите одну звёздочку.'));
+        ids.push(arg);
+      }
+      put('meta/plan',{targets:ids});current=0;refresh(action);break;
+    }
+    case 'delete':{
+      if(!el.dataset.confirm){el.dataset.confirm='1';el.textContent=L('Confirmar','Подтвердить');break}
+      if(!arg.startsWith('c_'))break;
+      delete data['words/'+arg];
+      for(const k of Object.keys(data))if(k.startsWith('reps/')&&k.endsWith('_'+arg))delete data[k];
+      put('meta/plan',{targets:targets().map(w=>w.id)});
+      try{localStorage.removeItem('pp-pend')}catch{}
+      current=0;render();break;
+    }
+    case 'check':{
+      const val=data['check/'+arg]?.a===other?'':other;
+      put('check/'+arg,{a:val});
+      el.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el&&!!val));
+      break;
+    }
+    case 'summary':summary();break;
+    case 'copy':{
+      const txt=$('summary');
+      try{await navigator.clipboard.writeText(txt.value);el.textContent=L('Copiado','Скопировано')}
+      catch{txt.select();el.textContent=L('Copia el texto seleccionado','Скопируйте выделенный текст')}
+      break;
+    }
+    case 'reset':show(`${title(L('¿Borrar el diario y las observaciones?','Удалить дневник и наблюдения?'))}<p>${L('También se borran el plan y los conteos de este navegador. Esta acción es irreversible.','Также удалятся план и счётчики из этого браузера. Действие необратимо.')}</p><div class="row">${button('close',L('Cancelar','Отмена'))}${button('erase',L('Sí, borrar','Удалить'),'primary')}</div>`);break;
+    case 'erase':{
+      try{for(const k of ['pp-data','pp-pend'])localStorage.removeItem(k);data={};query='';current=0}
+      catch{notice(L('No se pudo borrar. Revisa el almacenamiento del navegador.','Не удалось удалить. Проверьте настройки браузера.'))}
+      closeModal();render();break;
+    }
+  }
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='together')modal.querySelector('[data-action="start"]').disabled=!el.checked;
+  if(el.id==='topic'){stopVoice();topic=+el.value;setup();$('topic').focus()}
+  if(el.id==='voice'||el.id==='gameVoice'){
+    stopVoice();voice=el.value;save('sp',voice);
+    if(modal.open){
+      document.querySelector('main #voice').value=voice;
+      setup();modal.querySelector('#gameVoice').focus();
+    }else{render();$('voice').focus({preventScroll:true})}
+  }
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='filter'){query=e.target.value;listWords()}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id!=='newWord')return;
+  const form=new FormData(e.target);
+  const es=form.get('es').trim(),ru=form.get('ru').trim();
+  if(!es&&!ru){e.target.elements.es.focus();return}
+  const same=all().find(w=>(!es||w.es.toLowerCase()===es.toLowerCase())&&(!ru||w.ru.toLowerCase()===ru.toLowerCase()));
+  if(!same)put('words/c_'+Date.now().toString(36),{wes:es,wru:ru,es:0,ru:0});
+  query=es||ru;render();$('filter').scrollIntoView({block:'center'});
+});
+modal.addEventListener('cancel',e=>{
+  e.preventDefault();
+  if(session){if(!session.done)finish();else if(!$('answer'))adultReturn()}
+  else closeModal();
+});
+modal.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='answer')modal.querySelector('[data-action="return"]').click()});
+function leave(){stopVoice();if(session&&!session.done)finish()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});
+window.addEventListener('pagehide',leave);
+window.addEventListener('pageshow',()=>{if(session&&Date.now()>=session.until)finish()});
+window.addEventListener('hashchange',go);
+go();
+
