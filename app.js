@@ -758,6 +758,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});
 window.addEventListener('pagehide',leave);
 window.addEventListener('pageshow',()=>{if(session&&Date.now()>=session.until)finish()});
 window.addEventListener('hashchange',go);
-go();
-connect();
+function boot(){go();connect()}
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot();
 
