@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Primeras palabras</title>
+<meta name="claude:search" content="App bilingüe ruso y español para ayudar a un niño pequeño a empezar a hablar. El adulto elige palabras de la semana, cuenta las veces que las dice, sigue juegos con guion y anota qué palabras entiende o dice el niño. Tarjetas ilustradas a pantalla completa, amarillo y ciruela. Otros nombres: Первые слова, diario de vocabulario, speech app for toddlers.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#24102b);--ink:light-dark(#32103a,#fdf3ff);--soft:light-dark(#f6eef8,#371c40);--line:light-dark(#dccbe0,#5b3d64);--mut:light-dark(#6b4a73,#cfb5d6);--sun:#ffc928;--plum:#32103a;--hot:light-dark(#c9184f,#ff7ba3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:88px}
+h1,h2,h3,p{margin:0}h1{font-size:23px;font-weight:800;line-height:1.1}h2{font-size:26px;font-weight:800;line-height:1.1}h3{font-size:18px;font-weight:700;line-height:1.25}
+button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:14px;background:var(--soft);padding:8px 14px;font-weight:500}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input{min-height:48px;width:100%;border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:8px 12px}
+a{color:var(--hot)}[hidden]{display:none!important}
+.w{max-width:1000px;margin:auto;padding:0 16px}.sec{padding-block:26px}.sec>h2+p{margin-top:6px;color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pri{background:var(--plum);color:#fff;font-weight:700}.pri{border:2px solid light-dark(transparent,#cfb5d6)}
+.seg{display:inline-flex;border-radius:14px;background:#32103a1f;padding:3px}.seg button{background:none;padding:6px 12px;min-height:44px}.seg [aria-pressed=true]{background:var(--plum);color:#fff}
+.small{font-size:14px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--sun);color:var(--plum)}header .w{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-block:12px}
+#note{background:var(--soft);font-size:14px;padding:8px 16px;text-align:center}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:640px;margin:auto}
+nav a{display:grid;justify-items:center;gap:2px;padding:9px 2px;font-size:13px;font-weight:500;color:var(--mut);text-decoration:none}
+nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}nav a[aria-current]{color:var(--hot);font-weight:700}
+</style>
+<header><div class="w"><h1>Первые слова<br>Primeras palabras</h1><div class="row"><div class="seg" id="spk" role="group"></div><button id="uil" style="background:#fff8"></button></div></div></header>
+<div id="note" role="status" hidden></div>
+<main><section id="v-hoy"></section><section id="v-jugar" hidden></section><section id="v-palabras" hidden></section><section id="v-guia" hidden></section></main>
+<nav><div id="nav"></div></nav>
+<style>
+.hero{background:var(--sun);color:var(--plum);padding-bottom:22px}.hero .w{display:grid;gap:6px;justify-items:center;text-align:center}
+.hero svg.pic{width:min(62vw,270px);height:auto}.say{font-size:clamp(44px,14vw,76px);font-weight:800;line-height:1.02;overflow-wrap:anywhere}
+.hero .alt{font-size:18px;font-weight:500}.ph{font-size:20px;font-weight:500;line-height:1.35;max-width:26em}
+.pick{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:4px 2px}.pick button{flex:none;background:#fff7;color:var(--plum)}.pick [aria-pressed=true]{background:var(--plum);color:#fff}
+.bubble{background:#fff;color:#32103a;border-radius:34px;padding:26px 34px;position:relative;margin:14px 0 26px}.bubble:after{content:"";position:absolute;left:44px;bottom:-22px;border:12px solid transparent;border-top-color:#fff;border-left-color:#fff}
+#cnt{font-size:20px;min-height:60px;padding:10px 26px;border-radius:30px}
+.wait{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+#ring{width:104px;height:104px;border-radius:50%;padding:0;background:conic-gradient(var(--hot) var(--p,0%),var(--soft) 0);position:relative;font-weight:800;font-size:22px}#ring span{position:absolute;inset:11px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:130px;margin-top:14px;text-align:center;font-size:13px}.bars div{display:grid;align-content:end;height:100%}.bars i{display:block;background:var(--sun);border-radius:8px 8px 0 0;min-height:3px}
+.band{background:var(--soft)}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 34px;margin-top:10px}
+.games details,.g details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:15px 0;font-weight:700;font-size:18px;min-height:44px}
+.games ol,.g ul,.g ol{margin:0 0 12px;padding-left:20px}.games li,.g li{margin-bottom:6px}.line{background:var(--sun);color:var(--plum);border-radius:14px;padding:10px 14px;font-weight:500;margin-bottom:16px;font-size:18px}
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:14px}.deck button{padding:8px;border-radius:20px;color:#32103a;font-weight:700;overflow-wrap:anywhere}.deck svg{width:100%;height:auto;display:block}
+#play{position:fixed;inset:0;z-index:20;color:#32103a;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;text-align:center;padding:12px 16px 18px;transition:background .3s}
+#play .top,#play .bot{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:760px;width:100%;margin:auto}#play button{background:#fffb;color:#32103a}
+#stage{background:none!important;padding:0;display:grid;place-items:center;min-height:0;height:100%}#stage svg{width:min(84vw,50vh);height:auto;max-height:100%}
+#stage.hop svg{animation:hop .8s}@keyframes hop{0%,100%{transform:none}25%{transform:translateY(-9%) rotate(-5deg)}55%{transform:translateY(0) scale(1.07,.93)}75%{transform:translateY(-4%) rotate(4deg)}}
+.lst{margin-top:8px}.wd{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 8px;padding:12px 0;border-bottom:1px solid var(--line)}.wd b{font-size:18px}.star{padding:0;background:none;font-size:26px;line-height:1;color:var(--mut)}.star[aria-pressed=true]{color:var(--hot)}
+.st{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.st button{font-size:15px;padding:6px}.s1{background:light-dark(#ffe9a6,#6b5312)!important}.s2{background:var(--hot)!important;color:light-dark(#fff,#24102b)!important;font-weight:700}
+.big{font-size:64px;font-weight:800;line-height:1}.meter{height:16px;border-radius:9px;background:#fff8;overflow:hidden;margin:10px 0 6px}.meter i{display:block;height:100%;background:var(--plum)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.q{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}.q .seg{background:var(--soft);justify-self:start}.res{background:var(--sun);color:var(--plum);border-radius:18px;padding:18px;margin-top:18px;font-weight:500}
+@media(min-width:760px){.wd{grid-template-columns:44px minmax(0,1fr) 300px;align-items:center}.st{grid-column:auto}}
+</style>
+<div id="play" role="dialog" aria-modal="true" hidden></div>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('pp-'+k));localStorage.setItem('pp-'+k,JSON.stringify(v))}catch{return null}};
+let ui=ls('ui')||'es',sp=ls('sp')||'ru',view='hoy',cur=0,tts=null,db=null,live=false,find='';
+const L=(e,r)=>ui=='es'?e:r;
+/* id, ruso, español, sonido ru, sonido es, frases ru, frases es */
+const W=[
+['day','дай','dame','','','Да́й мяч!|Да́й ру́чку!|Мне? Да́й!','¡Dame la pelota!|¡Dame la mano!|¿Para mí? ¡Dame!'],
+['esche','ещё','más','','','Ещё?|Ещё пузы́рь!|Ещё, ещё!','¿Más?|¡Más burbujas!|¡Más, más!'],
+['na','на','toma','','','На́ мяч!|На́ я́блоко.|На́!','¡Toma la pelota!|Toma la manzana.|¡Toma!'],
+['vse','всё','ya','','','Всё! Ко́нчилось.|Пи́ть — всё.|Всё, пусто́!','¡Ya! Se acabó.|Ya no hay agua.|¡Ya, vacío!'],
+['net','нет','no','','','Не́т ми́шки.|Тут? Не́т!|Не́т, не хочу́.','No está el oso.|¿Aquí? ¡No!|No, no quiero.'],
+['da','да','sí','','','Да́! Хочу́.|Э́то мя́ч? Да́!|Да́-да́!','¡Sí! Quiero.|¿Es la pelota? ¡Sí!|¡Sí, sí!'],
+['privet','привет','hola','','','Приве́т, ми́шка!|Приве́т, ма́ма!|Приве́т!','¡Hola, oso!|¡Hola, papá!|¡Hola!'],
+['poka','пока','adiós','','','Пока́-пока́!|Пока́, маши́на!|Пока́, вода́!','¡Adiós!|¡Adiós, carro!|¡Adiós, agua!'],
+['otkroy','открой','abre','','','Откро́й!|Откро́й коро́бку!|Что там? Откро́й!','¡Abre!|¡Abre la caja!|¿Qué hay? ¡Abre!'],
+['bah','бах!','¡pum!','','','Ба́х! Упа́л.|Ба́шня — ба́х!|Мя́ч — ба́х!','¡Pum! Se cayó.|La torre, ¡pum!|La pelota, ¡pum!'],
+['am','ам!','¡ñam!','','','А́м! Вку́сно.|Ми́шка — а́м!|Ка́ша — а́м!','¡Ñam! Rico.|El oso, ¡ñam!|La sopa, ¡ñam!'],
+['mama','мама','mamá','','','Ма́ма ту́т!|Где́ ма́ма?|Это ма́ма.','¡Mamá está aquí!|¿Dónde está mamá?|Es mamá.'],
+['papa','папа','papá','','','Па́па ту́т!|Где́ па́па?|Приве́т, па́па!','¡Papá está aquí!|¿Dónde está papá?|¡Hola, papá!'],
+['myach','мяч','pelota','бах!','¡pum!','Мя́ч! Большо́й мя́ч.|Мя́ч кати́тся.|Где́ мя́ч?','¡Pelota! Pelota grande.|La pelota rueda.|¿Dónde está la pelota?'],
+['mashina','машина','carro','би-би!','¡pi-pi!','Маши́на! Би-би!|Маши́на е́дет.|Пока́, маши́на!','¡Carro! ¡Pi-pi!|El carro se va.|¡Adiós, carro!'],
+['sobaka','собака','perro','ав-ав!','¡guau!','Соба́ка! Ав-а́в!|Соба́ка бежи́т.|Соба́ка спит.','¡Perro! ¡Guau!|El perro corre.|El perro duerme.'],
+['koshka','кошка','gato','мяу!','¡miau!','Ко́шка! Мя́у!|Ко́шка пьёт.|Где́ ко́шка?','¡Gato! ¡Miau!|El gato bebe.|¿Dónde está el gato?'],
+['korova','корова','vaca','му-у!','¡muu!','Коро́ва! Му-у́!|Коро́ва ест.|Больша́я коро́ва.','¡Vaca! ¡Muu!|La vaca come.|Vaca grande.'],
+['utka','утка','pato','кря-кря!','¡cuac!','У́тка! Кря-кря́!|У́тка плывёт.|Ма́ленькая у́тка.','¡Pato! ¡Cuac!|El pato nada.|Pato pequeño.'],
+['ryba','рыба','pez','буль!','¡glu!','Ры́ба! Бу́ль!|Ры́ба плывёт.|Пока́, ры́ба!','¡Pez! ¡Glu!|El pez nada.|¡Adiós, pez!'],
+['yabloko','яблоко','manzana','ам!','¡ñam!','Я́блоко! А́м!|Кра́сное я́блоко.|На́ я́блоко.','¡Manzana! ¡Ñam!|Manzana roja.|Toma la manzana.'],
+['banan','банан','plátano','ам!','¡ñam!','Бана́н! А́м!|Откро́й бана́н.|Ещё бана́н?','¡Plátano! ¡Ñam!|Abre el plátano.|¿Más plátano?'],
+['moloko','молоко','leche','ням!','¡mmm!','Молоко́! Вку́сно.|Пьём молоко́.|Ещё молоко́?','¡Leche! Rica.|Bebemos leche.|¿Más leche?'],
+['voda','вода','agua','кап-кап!','¡plic!','Вода́! Кап-ка́п!|Вода́ тёплая.|Пьём во́ду.','¡Agua! ¡Plic!|Agua tibia.|Bebemos agua.'],
+['dom','дом','casa','тук-тук!','¡toc-toc!','До́м! Тук-ту́к!|Большо́й до́м.|Идём домо́й.','¡Casa! ¡Toc-toc!|Casa grande.|Vamos a casa.'],
+['luna','луна','luna','баю-бай!','¡shhh!','Луна́! Смотри́!|Луна́ там.|Пока́, луна́!','¡Luna! ¡Mira!|La luna está ahí.|¡Adiós, luna!'],
+['solnce','солнце','sol','привет!','¡hola!','Со́лнце! Тепло́.|Приве́т, со́лнце!|Где́ со́лнце?','¡Sol! Calorcito.|¡Hola, sol!|¿Dónde está el sol?'],
+['poezd','поезд','tren','ту-ту!','¡chu-chu!','По́езд! Ту-ту́!|По́езд е́дет.|По́езд, сто́п!','¡Tren! ¡Chu-chu!|El tren se va.|¡Tren, alto!'],
+['botinok','ботинок','zapato','топ-топ!','¡tap-tap!','Боти́нок! Топ-то́п!|Боти́нок на но́гу.|Где́ боти́нок?','¡Zapato! ¡Tap-tap!|Zapato al pie.|¿Dónde está el zapato?'],
+['cvetok','цветок','flor','ап-чхи!','¡achís!','Цвето́к! А-а-апчхи́!|Краси́вый цвето́к.|На́ цвето́к.','¡Flor! ¡A-a-achís!|Flor bonita.|Toma la flor.'],
+['nos','нос','nariz','би-ип!','¡bip!','Но́с! Би-и́п!|Где́ но́с?|Мо́й но́с, тво́й но́с.','¡Nariz! ¡Bip!|¿Dónde está la nariz?|Mi nariz, tu nariz.'],
+['puzyr','пузырь','burbuja','хлоп!','¡plop!','Пузы́рь! Хло́п!|Большо́й пузы́рь.|Ещё пузы́рь?','¡Burbuja! ¡Plop!|Burbuja grande.|¿Más burbujas?']
+].map(a=>({id:a[0],ru:a[1],es:a[2],sru:a[3],ses:a[4],pru:a[5].split('|'),pes:a[6].split('|')}));
+const K='#32103a',eye=(x,y,r=6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${K}"/><circle cx="${x+2}" cy="${y-2}" r="${r/3}" fill="#fff"/>`,P=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,E=(x,y,a,b,f)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"/>`,R=(x,y,w,h,r,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`,S=(d,c=K,w=5)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,sh=E(100,184,62,9,'#32103a2b');
+const A={
+myach:['#8fd8f5',sh+C(100,104,74,'#e8304f')+P('M100 30a74 74 0 0 1 0 148c34-40 34-108 0-148','#fff')+P('M100 30c-46 30-46 118 0 148-26-42-26-106 0-148','#ffc928')+P('M36 141a74 74 0 0 0 128 0c-36 22-92 22-128 0','#a3143466')+E(66,66,14,9,'#ffffffb0')],
+mashina:['#ffd9a0',sh+P('M46 104l18-40q4-10 16-10h44q10 0 16 9l24 41z','#e8304f')+R(16,98,168,58,20,'#e8304f')+R(16,132,168,24,12,'#a31434')+P('M62 100l14-30h20v30zM104 70h20l20 30h-40z','#c9efff')+C(54,156,23,K)+C(148,156,23,K)+C(54,156,10,'#fff')+C(148,156,10,'#fff')+C(174,116,8,'#ffc928')],
+sobaka:['#ffc7d6',sh+E(100,152,48,34,'#c98242')+E(100,158,28,26,'#fff1dc')+C(100,84,52,'#dd9a55')+P('M54 52C22 48 20 108 42 116c18 4 22-30 24-54zM146 52c32-4 34 56 12 64-18 4-22-30-24-54z','#8a4f22')+E(100,104,28,22,'#fff1dc')+eye(80,78,7)+eye(120,78,7)+E(100,94,11,8,K)+S('M100 102v8q-10 10-18 2M100 110q10 10 18 2',K,4)+P('M94 116h14q0 18-7 18t-7-18','#e8304f')],
+koshka:['#b9ecc4',sh+S('M142 160q44-6 32-54','#f08a24',14)+E(100,152,44,34,'#f08a24')+P('M52 84L48 26l36 22h32l36-22-4 58z','#f08a24')+E(100,88,54,46,'#f59b3a')+P('M58 58l-2-18 18 12zM142 58l2-18-18 12z','#ffc7d6')+S('M100 44v18M86 47v12M114 47v12','#b85d0c',6)+eye(78,84,8)+eye(122,84,8)+P('M93 98h14l-7 8z','#e8304f')+S('M100 106q-8 12-18 5M100 106q8 12 18 5M44 94l-22-5M44 104l-22 5M156 94l22-5M156 104l22 5',K,3.5)],
+korova:['#a8e08a',sh+E(100,156,50,30,'#fff')+S('M60 50Q44 40 50 22M140 50q16-10 10-28','#e9d3a0',11)+E(38,74,24,13,K)+E(162,74,24,13,K)+R(56,42,88,96,40,'#fff')+P('M56 82q0-40 40-40 6 26-8 44-16 14-32 4z',K)+E(100,122,46,28,'#ffa9bf')+E(84,120,6,8,'#a31434')+E(116,120,6,8,'#a31434')+C(80,78,11,'#fff')+eye(80,78,7)+eye(122,78,7)+S('M86 138q14 8 28 0',K,4)],
+utka:['#8fd8f5',P('M0 146q25-14 50 0t50 0 50 0 50 0v54H0z','#3aa7dc')+P('M28 110q10 10 34 4 10-10 46-8 30 0 40-28 16 72-44 82-66 4-76-50z','#ffc928')+C(132,70,34,'#ffd84f')+P('M160 64q28-2 34 10-14 14-36 8z','#f07a1c')+P('M62 118q34-14 52 8-22 26-52-8','#e8a800')+eye(140,62,7)+S('M20 164q20-10 40 0M120 168q20-10 40 0','#fff',5)],
+ryba:['#3aa7dc',P('M136 104l46-38q-10 38 0 76z','#c9184f')+E(86,104,64,46,'#ff6f61')+P('M78 60q22-26 44-14l-6 24z','#c9184f')+P('M54 68a64 46 0 0 0 0 72q18-36 0-72','#ffa08f')+S('M86 88q12 14 0 30M108 86q12 16 0 34','#c9184f',5)+C(46,94,12,'#fff')+eye(46,94,7)+S('M26 116q8 6 16 2',K,4)+C(24,60,8,'#ffffffa0')+C(38,36,12,'#ffffffa0')],
+yabloko:['#ffe38a',sh+P('M100 62c-20-18-70-12-70 40 0 46 32 80 54 80 8 0 10-4 16-4s8 4 16 4c22 0 54-34 54-80 0-52-50-58-70-40','#e8304f')+P('M150 66c30 30 10 104-34 116 22 0 54-34 54-80 0-16-8-30-20-36','#a31434')+S('M100 66q-2-28 12-42','#6b3a18',8)+P('M112 44q18-28 50-18-14 30-50 18','#4fb05a')+E(58,96,10,18,'#ffffff90')],
+banan:['#a9dcf7',sh+P('M44 30q10-8 18 2 0 92 104 104 16 6 8 20-20 24-66 18Q26 156 44 30','#ffd22e')+P('M50 60q4 92 118 94-24 24-60 20Q38 160 50 60','#e8a800')+P('M42 32q8-12 20-4l2 16H42zM164 136q16 4 10 20l-10 4z','#6b3a18')],
+moloko:['#c9b6f5',sh+P('M58 34h84l-6 136q-2 12-14 12H78q-12 0-14-12z','#ffffff70')+P('M61 70h78l-5 98q-1 10-12 10H78q-11 0-12-10z','#fff')+E(100,70,39,9,'#f1ecff')+S('M58 34h84l-6 136q-2 12-14 12H78q-12 0-14-12z','#7a5fc0',5)+S('M118 72l22-58 22-4','#e8304f',9)],
+voda:['#d6f3ff',sh+P('M100 16c36 48 58 74 58 106a58 58 0 0 1-116 0c0-32 22-58 58-106','#2f9ee0')+P('M100 180a58 58 0 0 0 58-58c0-16-6-30-14-44 8 56-20 84-72 94q12 8 28 8','#1b74b8')+E(74,124,9,20,'#ffffffa8')+eye(88,122,6)+eye(116,122,6)+S('M92 140q10 10 20 0',K,4)],
+dom:['#9fe0c0',sh+R(40,90,120,90,4,'#fff3d6')+P('M22 96L100 26l78 70z','#e8304f')+R(132,36,18,38,2,'#a31434')+R(84,122,34,58,4,'#7a4bb8')+C(110,152,4,'#ffc928')+R(52,108,24,26,3,'#8fd8f5')+R(126,108,24,26,3,'#8fd8f5')+S('M64 108v26M52 121h24M138 108v26M126 121h24','#fff',4)],
+luna:['#4b3a9c',P('M124 24a78 78 0 1 0 44 118A66 66 0 0 1 124 24','#ffe27a')+P('M60 160a78 78 0 0 0 108-18c-40 24-80 22-108 18','#e8b93a')+S('M72 100q8 8 16 0',K,5)+S('M78 126q12 10 22 0',K,4)+C(150,62,5,'#fff')+C(178,100,4,'#fff')+C(170,34,6,'#fff')+C(28,34,5,'#fff')],
+solnce:['#7fd0f7',Array.from({length:12},(_,i)=>`<rect x="92" y="4" width="16" height="34" rx="8" fill="#ff9d1c" transform="rotate(${i*30} 100 100)"/>`).join('')+C(100,100,54,'#ffd22e')+eye(82,92,7)+eye(118,92,7)+S('M78 112q22 22 44 0',K,5)+C(68,108,8,'#ff9d6e')+C(132,108,8,'#ff9d6e')],
+poezd:['#ffd9a0',S('M6 178h188','#7a4b2b',6)+C(56,28,14,'#fff')+C(34,18,9,'#fff')+R(46,46,20,40,4,K)+R(18,80,100,64,14,'#2f78d8')+R(104,48,70,96,10,'#e8304f')+R(96,38,86,16,8,'#a31434')+R(118,66,42,34,6,'#c9efff')+C(26,108,9,'#ffc928')+R(12,136,166,14,6,K)+C(42,158,19,'#ffc928')+C(90,158,19,'#ffc928')+C(146,158,19,'#ffc928')+C(42,158,7,K)+C(90,158,7,K)+C(146,158,7,K)],
+botinok:['#c4ec9a',sh+P('M44 40h54l8 58q50 6 72 34 8 12 6 28H36z','#2f78d8')+P('M130 108q40 8 52 34 2 8 2 18h-46q-2-30-8-52','#fff')+R(30,156,158,20,10,K)+R(40,32,62,20,9,'#ffc928')+S('M84 76l28-6M88 94l30-6M98 110l28-8','#fff',7)],
+cvetok:['#ffe38a',S('M100 110v72','#3f9a4b',9)+P('M100 160q34-36 60-12-22 30-60 12M100 172q-34-30-58-8 20 26 58 8','#4fb05a')+[0,60,120,180,240,300].map(a=>`<ellipse cx="100" cy="42" rx="20" ry="30" fill="#e85aa0" transform="rotate(${a} 100 82)"/>`).join('')+C(100,82,24,'#ffc928')+eye(92,80,4)+eye(108,80,4)+S('M93 90q7 6 14 0',K,3)],
+nos:['#a9dcf7',P('M36 74Q38 18 100 18t64 56z','#7a4b2b')+E(100,104,66,72,'#ffd3b0')+C(33,106,13,'#ffd3b0')+C(167,106,13,'#ffd3b0')+P('M40 82Q60 40 100 44t60 38q0-58-60-60T40 82','#7a4b2b')+eye(74,92,7)+eye(126,92,7)+E(100,116,17,14,'#ff8c6b')+E(95,111,5,4,'#ffffffb0')+S('M76 142q24 20 48 0','#a31434',6)+C(56,126,10,'#ffb09a')+C(144,126,10,'#ffb09a')],
+puzyr:['#d9c6ff',C(92,96,62,'#ffffff66')+`<circle cx="92" cy="96" r="62" fill="none" stroke="#7fd0f7" stroke-width="7"/><path d="M48 96a44 44 0 0 1 34-43" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M136 112a46 46 0 0 1-26 28" fill="none" stroke="#ff9ec4" stroke-width="7" stroke-linecap="round"/>`+C(164,156,22,'#ffffff66')+`<circle cx="164" cy="156" r="22" fill="none" stroke="#ff9ec4" stroke-width="5"/><circle cx="166" cy="34" r="14" fill="#ffffff66" stroke="#ffc928" stroke-width="5"/>`]
+};
+const pic=id=>`<svg class="pic" viewBox="0 0 200 200" aria-hidden="true">${A[id][1]}</svg>`;
+
+/* --- almacenamiento: base compartida, con copia local --- */
+let D=ls('data')||{},pend=ls('pend')||{};const ready={};
+const note=(m)=>{$('note').hidden=!m;$('note').textContent=m||''};
+const fail=()=>note(L('No se pudo guardar en la nube. Queda anotado en este teléfono.','Не удалось сохранить в облаке. Запись осталась на этом телефоне.'));
+function put(path,patch){D[path]={...D[path],...patch};ls('data',D);const col=path.split('/')[0];
+ if(db&&ready[col])db.doc(path).set(D[path]).catch(()=>{pend[path]={...pend[path],...patch};ls('pend',pend);fail()});
+ else{pend[path]={...pend[path],...patch};ls('pend',pend)}render()}
+function sub(col,q){q.onSnapshot(s=>{
+  if(!s.metadata?.fromCache){for(const k in D)if(k.startsWith(col+'/'))delete D[k]}
+  s.docs.forEach(d=>D[col+'/'+d.id]={...d.data()});
+  for(const k in pend)if(k.startsWith(col+'/')){D[k]={...D[k],...pend[k]};if(!s.metadata?.fromCache){const v=pend[k];delete pend[k];db.doc(k).set(D[k]).catch(()=>{pend[k]=v;ls('pend',pend);fail()})}}
+  if(!s.metadata?.fromCache)ready[col]=1;ls('pend',pend);ls('data',D);render()},()=>{ready[col]=0;fail()})}
+(async()=>{try{db=await window.claude?.use('db')||null}catch{}
+ if(!db){note(L('Tus notas se guardan solo en este teléfono.','Записи хранятся только на этом телефоне.'));return}
+ sub('words',db.collection('words'));sub('reps',db.collection('reps').orderBy('d','desc').limit(80));sub('meta',db.collection('meta'));sub('check',db.collection('check'))})();
+(async()=>{try{tts=await window.claude?.use('tts')||null}catch{}render()})();
+const synth=l=>{try{return speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(l))}catch{}};
+const canSay=()=>tts||synth(sp);
+function speak(t){t=t.replace(/\u0301/g,'');if(tts){tts.speak(t,{language:sp,rate:.8}).catch(e=>{if(e?.code=='not_granted'){tts=null;render()}else if(e?.code!='replaced')note(L('La voz no está disponible ahora. Dilo tú: funciona mejor.','Голос сейчас недоступен. Скажите сами: так даже лучше.'))})}
+ else{const v=synth(sp);if(v){const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)}}}
+
+const pad=n=>String(n).padStart(2,'0'),day=(o=0)=>{const d=new Date();d.setDate(d.getDate()-o);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const all=()=>[...W,...Object.keys(D).filter(k=>/^words\/c_/.test(k)&&!D[k].gone).map(k=>({id:k.slice(6),ru:D[k].wru||'',es:D[k].wes||'',sru:'',ses:'',pru:[],pes:[],own:1}))];
+const targets=()=>{const a=all(),t=(D['meta/plan']?.targets||['day','esche','myach','sobaka']).map(i=>a.find(w=>w.id==i)).filter(Boolean);return t.length?t:[W[0]]};
+const word=(w,l=sp)=>w[l]||w[l=='ru'?'es':'ru'],oth=()=>sp=='ru'?'es':'ru';
+const rep=(id,d=day())=>D['reps/'+d+'_'+id]?.n||0;
+
+const tips=[
+['Espera hasta 10 segundos','Подождите до 10 секунд','Ponte a la altura de sus ojos, mira qué le interesa y calla. Tu silencio le deja el primer turno. Una mirada, un gesto o un sonido ya cuentan como turno.','Опуститесь на уровень глаз, посмотрите, что ему интересно, и помолчите. Ваша пауза даёт ему первый ход. Взгляд, жест или звук — это уже ход.'],
+['Comenta, no examines','Комментируйте, не экзаменуйте','Cambia «¿qué es esto? di pelota» por «¡pelota! La pelota rueda». No le exijas repetir: modela y sigue jugando.','Вместо «Что это? Скажи: мяч» говорите: «Мяч! Мяч катится». Не требуйте повторять: покажите образец и играйте дальше.'],
+['Imita lo que hace','Повторяйте за ним','Si golpea la mesa, golpéala tú también. Si dice «ba», responde «ba». Después añade una palabra: «¡bah! se cayó».','Он стучит по столу — и вы стучите. Он говорит «ба» — и вы отвечаете «ба». Потом добавьте слово: «Бах! Упал».'],
+['Añade una palabra','Добавьте одно слово','Él dice «мяч»; tú, «да, большой мяч». Él señala el agua; tú, «agua». Siempre un paso más, no cinco.','Он говорит «мяч», вы: «Да, большой мяч». Он показывает на воду, вы: «Вода». На один шаг больше, не на пять.'],
+['Da a elegir entre dos','Предложите выбор из двух','Muestra las dos cosas: «¿manzana o plátano?». Acepta que señale, di la palabra y dásela enseguida. Nunca retengas comida o agua para que hable.','Покажите обе вещи: «Яблоко или банан?» Пусть покажет — назовите и сразу дайте. Никогда не удерживайте еду или воду, чтобы он заговорил.'],
+['Misma palabra, muchos lugares','Одно слово — разные места','La pelota en el piso, en el baño, en el cuento, en la calle. La palabra se aprende mejor cuando cambia todo lo demás.','Мяч на полу, в ванной, в книжке, на улице. Слово запоминается лучше, когда всё вокруг меняется.'],
+['Palabra más gesto','Слово вместе с жестом','Di «дай» o «dame» con la mano abierta; «пока» o «adiós» moviéndola. El gesto apoya la palabra mientras llega la voz.','Говорите «дай» с открытой ладонью, «пока» — махая рукой. Жест поддерживает слово, пока не появится голос.']];
+/* modo p=persona v=videollamada; título es/ru; pasos es/ru; guion ru/es */
+const games=[
+['p','Burbujas','Мыльные пузыри','Sopla unas pocas y cierra el frasco.|Espera mirándolo, con cara de sorpresa.|A cualquier sonido, gesto o mirada: di la palabra y sopla otra vez.','Выдуйте несколько пузырей и закройте баночку.|Ждите, глядя на него с удивлением.|На любой звук, жест или взгляд скажите слово и дуйте снова.','Ещё? … Ещё! Хлоп!','¿Más? … ¡Más! ¡Plop!'],
+['p','La pelota va y viene','Мяч туда-сюда','Siéntense de frente, piernas abiertas.|Rueda la pelota diciendo la palabra.|Extiende la mano, espera y recíbela con alegría.','Сядьте напротив друг друга.|Катите мяч и называйте его.|Протяните руку, подождите и радостно примите мяч.','На мяч! … Дай мяч!','¡Toma la pelota! … ¡Dame la pelota!'],
+['p','Torre y ¡pum!','Башня и бах!','Apilen cubos o cajas, una palabra por cubo.|Detente antes de tirarla: «y… y…».|Deja que él la tire y diga lo que salga.','Ставьте кубики, по слову на кубик.|Замрите перед падением: «и-и-и…».|Пусть он сам уронит и скажет, что получится.','Ещё… ещё… и-и-и… бах!','Más… más… y… ¡pum!'],
+['p','Caja con animales','Коробка со зверями','Mete tres animales grandes en una caja.|Toquen la caja juntos y sáquenlos uno por uno.|Haz el sonido antes que el nombre.','Положите в коробку трёх крупных зверей.|Постучите вместе и доставайте по одному.|Сначала звук, потом название.','Тук-тук! Кто там? Ав-ав! Собака!','¡Toc-toc! ¿Quién es? ¡Guau! ¡Perro!'],
+['p','El baño','Купание','Narra lo que hacen con frases de una o dos palabras.|Viertan agua de un vaso a otro.|Nombra partes del cuerpo al lavarlas. Quédate siempre a su lado.','Комментируйте фразами из одного-двух слов.|Переливайте воду из стакана в стакан.|Называйте части тела, когда моете. Всегда оставайтесь рядом.','Вода! Кап-кап! Моем нос.','¡Agua! ¡Plic! Lavamos la nariz.'],
+['p','Cuento a su ritmo','Книжка в его темпе','Deja que él pase las páginas y no leas todo el texto.|Nombra lo que señala, haz el sonido y espera.|Repitan el mismo libro muchos días.','Пусть сам листает, весь текст читать не нужно.|Называйте то, на что он показывает, издайте звук и подождите.|Одну и ту же книжку берите много дней подряд.','Смотри! Кошка! Мяу! … Где кошка?','¡Mira! ¡Gato! ¡Miau! … ¿Dónde está el gato?'],
+['v','¡Cucú! por la pantalla','Ку-ку! через экран','Tápate la cara con una tela y espera.|Aparece cuando él mire o haga un sonido.|El adulto que está con él repite el juego allá.','Закройте лицо платком и подождите.|Появитесь, когда он посмотрит или издаст звук.|Взрослый рядом с ним повторяет игру у себя.','Где папа? … Ку-ку! Папа тут!','¿Dónde está papá? … ¡Cucú! ¡Aquí!'],
+['v','El mismo juguete en ambos lados','Одинаковая игрушка с двух сторон','Pónganse de acuerdo antes: un carro o una pelota en cada casa.|Hazlo aparecer, sonar y esconderse.|El adulto de allá le da el suyo en ese momento.','Договоритесь заранее: машинка или мяч в каждом доме.|Пусть игрушка появится, прозвучит и спрячется.|Взрослый рядом в этот момент даёт ему такую же.','Машина! Би-би! … Пока, машина!','¡Carro! ¡Pi-pi! … ¡Adiós, carro!'],
+['v','Canción con hueco','Песенка с паузой','Canten siempre la misma, con gestos.|Detente antes de la última palabra y espera.|Vale cualquier sonido: termina la frase y celébralo.','Пойте всегда одну и ту же, с движениями.|Остановитесь перед последним словом и ждите.|Подойдёт любой звук: допойте и порадуйтесь.','Ещё? … Ещё! Поём!','¿Más? … ¡Más! ¡A cantar!']];
+const checks=[
+['oye','¿Reacciona a sonidos y a tu voz aunque no te vea?','Реагирует на звуки и ваш голос, даже когда не видит вас?'],
+['orden','¿Cumple una petición sencilla sin que se la señales?','Выполняет простую просьбу без жеста-подсказки?'],
+['cuerpo','¿Señala al menos dos partes del cuerpo si se lo pides?','Показывает хотя бы две части тела по просьбе?'],
+['libro','¿Señala cosas en un libro cuando preguntas dónde están?','Показывает в книжке то, о чём вы спрашиваете?'],
+['gesto','¿Usa gestos además de saludar y señalar, como lanzar un beso o asentir?','Использует жесты, кроме «пока» и указания: воздушный поцелуй, кивок?'],
+['cincuenta','¿Dice alrededor de 50 palabras, sumando los dos idiomas?','Говорит около 50 слов, если сложить оба языка?'],
+['dos','¿Junta dos palabras, como «мама, дай» o «más agua»?','Соединяет два слова: «мама, дай» или «más agua»?'],
+['perdio','¿Ha perdido palabras o habilidades que ya tenía?','Потерял слова или навыки, которые уже были?']];
+
+function hoy(){const t=targets();if(cur>=t.length)cur=0;const w=t[cur],n=rep(w.id),tip=tips[new Date().getDate()%7],o=oth(),ph=w['p'+sp];
+ const days=[6,5,4,3,2,1,0].map(i=>{const d=day(i),s=Object.keys(D).filter(k=>k.startsWith('reps/'+d)).reduce((a,k)=>a+(D[k].n||0),0),x=new Date();x.setDate(x.getDate()-i);return[s,x.toLocaleDateString(ui,{weekday:'short'})]}),mx=Math.max(1,...days.map(d=>d[0]));
+ $('v-hoy').innerHTML=`<div class="hero"><div class="w"><div class="pick" role="group" aria-label="${L('Palabras de la semana','Слова недели')}">${t.map((x,i)=>`<button data-cur="${i}" aria-pressed="${i==cur}">${esc(word(x))}</button>`).join('')}</div>
+ ${A[w.id]?pic(w.id)+`<div class="say" lang="${sp}">${esc(word(w))}</div>`:`<div class="bubble say" lang="${sp}">${esc(word(w))}</div>`}
+ <p class="alt">${o=='es'?'Español':'Русский'}: <span lang="${o}">${esc(word(w,o))}</span></p>
+ ${ph.length?`<p class="ph" lang="${sp}">${esc(ph[n%ph.length])}</p>`:''}
+ <div class="row" style="justify-content:center;margin-top:8px"><button id="cnt" class="pri" data-rep="${esc(w.id)}">${L('Se la dije','Сказал(а)')} · ${n}</button>${n?`<button data-undo="${esc(w.id)}" style="background:#fff7;color:#32103a">${L('Quitar una','Убрать одно')}</button>`:''}${canSay()?`<button data-say="${esc(ph[n%(ph.length||1)]||word(w))}" style="background:#fff7;color:#32103a">${L('Oír','Послушать')}</button>`:''}</div>
+ <p style="font-size:14px;max-width:34em">${L('Toca cada vez que se la digas jugando. La frase cambia para que la oiga en contextos distintos.','Нажимайте каждый раз, когда говорите слово в игре. Фраза меняется, чтобы он слышал слово в разных ситуациях.')}</p></div></div>
+ <div class="w sec"><div class="wait"><button id="ring" aria-label="${L('Iniciar espera de 10 segundos','Начать паузу 10 секунд')}"><span>10 s</span></button><div><h3>${L('Ahora, espera','А теперь пауза')}</h3><p id="wt">${L('Di la palabra, toca el círculo y no hables hasta que se llene.','Скажите слово, нажмите на круг и молчите, пока он не заполнится.')}</p></div></div></div>
+ <div class="band"><div class="w sec"><p class="small">${L('Técnica de hoy','Приём дня')}</p><h2>${L(tip[0],tip[1])}</h2><p style="color:inherit;max-width:42em">${L(tip[2],tip[3])}</p></div></div>
+ <div class="w sec"><h2>${L('Últimos 7 días','Последние 7 дней')}</h2><p>${L('Veces que oyó las palabras de la semana, entre todos.','Сколько раз он слышал слова недели, от всех взрослых.')}</p><div class="bars">${days.map(d=>`<div><b>${d[0]}</b><i style="height:${d[0]/mx*80}px"></i><span>${d[1]}</span></div>`).join('')}</div></div>`}
+
+function jugar(){const open=[...document.querySelectorAll('#v-jugar details[open]')].map(d=>d.dataset.i);
+ const g=m=>`<div class="games">${games.map((x,i)=>x[0]==m?`<details data-i="${i}" ${open.includes(''+i)?'open':''}><summary>${L(x[1],x[2])}</summary><ol>${L(x[3],x[4]).split('|').map(s=>`<li>${s}</li>`).join('')}</ol><p class="line" lang="${sp}">${sp=='ru'?x[5]:x[6]}</p></details>`:'').join('')}</div>`;
+ $('v-jugar').innerHTML=`<div class="w sec"><h2>${L('Juegos sin pantalla','Игры без экрана')}</h2><p>${L('Aquí es donde aprende. Elige uno, de 5 a 10 minutos, y repítelo toda la semana.','Именно здесь он учится. Выберите одну игру на 5–10 минут и повторяйте всю неделю.')}</p>${g('p')}</div>
+ <div class="band"><div class="w sec"><h2>${L('Por videollamada','По видеосвязи')}</h2><p>${L('Funciona porque respondes en vivo. Ayuda mucho que haya un adulto a su lado.','Работает, потому что вы отвечаете вживую. Очень помогает взрослый рядом с ним.')}</p>${g('v')}</div></div>
+ <div class="w sec"><h2>${L('Tarjetas para mirar juntos','Карточки, чтобы смотреть вместе')}</h2><p>${L('Máximo 5 minutos, con él en tus piernas. No hablan solas: la voz la pones tú.','Не больше 5 минут, малыш у вас на коленях. Сами карточки молчат: голос — ваш.')}</p><div class="deck">${W.filter(w=>A[w.id]).map(w=>`<button data-play="${w.id}" style="background:${A[w.id][0]}${w.id=='luna'?';color:#fff':''}">${pic(w.id)}<span lang="${sp}">${w[sp]}</span></button>`).join('')}</div></div>`}
+
+const deck=W.filter(w=>A[w.id]);let pi=-1,t0=0;
+function play(i){pi=(i+deck.length)%deck.length;const w=deck[pi],el=$('play');if(!t0)t0=Date.now();
+ const over=Date.now()-t0>3e5;el.hidden=false;document.body.style.overflow='hidden';el.style.background=A[w.id][0];
+ const dark=w.id=='luna'?'color:#fff':'';
+ if(over){el.innerHTML=`<div class="top"><span></span><button id="px">${L('Cerrar','Закрыть')}</button></div><div style="align-self:center;${dark}"><h2 style="font-size:38px">${L('Ya fueron 5 minutos','Прошло 5 минут')}</h2><p style="font-size:20px;max-width:24em;margin:12px auto">${L('Dejen el teléfono y busquen en casa algo de lo que vieron.','Отложите телефон и найдите дома что-нибудь из того, что видели.')}</p></div>`}
+ else el.innerHTML=`<div class="top"><button id="pl">${sp=='ru'?'Русский':'Español'}</button><button id="px">${L('Cerrar','Закрыть')}</button></div><button id="stage" aria-label="${w[sp]}">${pic(w.id)}</button><div style="${dark}"><div class="say" id="pw" lang="${sp}">${w[sp]}</div><p style="font-size:15px;margin:6px 0 12px">${L('Dilo tú, espera, y toca el dibujo.','Скажите сами, подождите и нажмите на рисунок.')}</p></div><div class="bot"><button id="pp">${L('Atrás','Назад')}</button><button id="pn">${L('Siguiente','Дальше')}</button></div>`;
+ $('px').focus()}
+function shut(){$('play').hidden=true;document.body.style.overflow='';t0=0;pi=-1;render()}
+$('play').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=deck[pi];
+ if(b.id=='px')shut();else if(b.id=='pn')play(pi+1);else if(b.id=='pp')play(pi-1);
+ else if(b.id=='pl'){sp=oth();ls('sp',sp);play(pi)}
+ else if(b.id=='stage'){b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop');$('pw').textContent=w['s'+sp];clearTimeout(play.t);play.t=setTimeout(()=>{if($('pw')&&deck[pi]==w)$('pw').textContent=w[sp]},1600)}};
+addEventListener('keydown',e=>{if($('play').hidden)return;if(e.key=='Escape')shut();if(e.key=='ArrowRight')play(pi+1);if(e.key=='ArrowLeft')play(pi-1)});
+
+const stat=(id,l)=>D['words/'+id]?.[l]||0;
+const sums=()=>{const a=all();return{ru:a.filter(w=>stat(w.id,'ru')==2).length,es:a.filter(w=>stat(w.id,'es')==2).length,und:a.filter(w=>stat(w.id,'ru')||stat(w.id,'es')).length}};
+let pUI='';
+function palabras(){const s=sums(),tot=s.ru+s.es,v=$('v-palabras');
+ if(pUI!=ui){pUI=ui;v.innerHTML=`<div class="hero" style="padding-top:22px"><div class="w" style="justify-items:start;text-align:left" id="sum"></div></div>
+ <div class="w sec"><h2>${L('Su diario de palabras','Дневник слов')}</h2><p>${L('Cuentan «ав-ав», «му» y las palabras incompletas si siempre significan lo mismo. Marca con estrella hasta 6 para trabajar esta semana.','«Ав-ав», «му» и неполные слова тоже считаются, если всегда значат одно и то же. Отметьте звёздочкой до 6 слов на неделю.')}</p>
+ <form id="add" style="margin:16px 0" class="two"><label>${L('Palabra nueva en ruso','Новое слово по-русски')}<input id="nru" lang="ru" maxlength="40" autocomplete="off"></label><label>${L('Palabra nueva en español','Новое слово по-испански')}<input id="nes" lang="es" maxlength="40" autocomplete="off"></label><button class="pri">${L('Agregar palabra','Добавить слово')}</button></form>
+ <label>${L('Buscar','Поиск')}<input id="q" type="search" autocomplete="off"></label><div class="lst" id="lst"></div></div>`;
+  $('q').value=find;$('q').oninput=e=>{find=e.target.value;list()};
+  $('add').onsubmit=e=>{e.preventDefault();const r=$('nru').value.trim(),x=$('nes').value.trim();if(!r&&!x){$('nru').focus();return}$('nru').value=$('nes').value='';put('words/c_'+Date.now().toString(36),{wru:r,wes:x,ru:r?2:0,es:!r&&x?2:0})}}
+ $('sum').innerHTML=`<div class="row"><span class="big">${tot}</span><span style="font-size:20px;font-weight:500">${L('palabras que dice','слов говорит')}<br><span style="font-size:16px">${s.ru} ${L('en ruso','по-русски')} + ${s.es} ${L('en español','по-испански')}</span></span></div><div class="meter" style="width:100%"><i style="width:${Math.min(100,tot*2)}%"></i></div><p style="font-size:15px">${L('La barra llega a 50, la referencia de ASHA para los 24 meses. Se suman los dos idiomas.','Шкала до 50 — ориентир ASHA к 24 месяцам. Оба языка складываются.')}</p><button class="pri" data-copy="1">${L('Copiar resumen para el especialista','Скопировать сводку для специалиста')}</button>`;list()}
+function list(){const nm=[L('todavía no','пока нет'),L('la entiende','понимает'),L('la dice','говорит')],tg=targets().map(w=>w.id),f=find.toLowerCase();
+ const a=all().filter(w=>(w.ru+' '+w.es).toLowerCase().includes(f));
+ $('lst').innerHTML=a.map(w=>`<div class="wd"><button class="star" data-star="${esc(w.id)}" aria-pressed="${tg.includes(w.id)}" aria-label="${L('Palabra de la semana','Слово недели')}: ${esc(w.ru||w.es)}">${tg.includes(w.id)?'★':'☆'}</button><div><b lang="ru">${esc(w.ru||'—')}</b> <span lang="es">${esc(w.es||'—')}</span>${w.own?` <button data-del="${esc(w.id)}" style="padding:4px 10px;font-size:14px">${L('Borrar','Удалить')}</button>`:''}</div><div class="st">${['ru','es'].map(l=>`<button class="s${stat(w.id,l)}" data-st="${esc(w.id)}" data-l="${l}">${l=='ru'?'Русский':'Español'}: ${nm[stat(w.id,l)]}</button>`).join('')}</div></div>`).join('')||`<p style="padding:20px 0">${L('No hay ninguna con ese texto. Agrégala arriba.','Ничего не найдено. Добавьте слово выше.')}</p>`}
+
+function guia(){const open=[...document.querySelectorAll('#v-guia details[open]')].map(d=>d.dataset.i),an=k=>D['check/'+k]?.a||'',left=checks.filter(c=>!an(c[0])).length;
+ const red=an('perdio')=='y'||an('oye')=='n'||an('orden')=='n',some=checks.slice(0,7).some(c=>an(c[0])=='n');
+ const res=red?L('Pide cita pronto, sin esperar a que cumpla 2 años. Menciona exactamente lo que marcaste y solicita audiometría y evaluación del desarrollo.','Запишитесь к врачу поскорее, не дожидаясь 2 лет. Расскажите, что именно вы отметили, и попросите проверить слух и развитие.')
+  :some?L('Coméntalo con el pediatra y pide revisión de audición y una evaluación de lenguaje. No hace falta esperar «a ver si se le pasa»; pueden seguir jugando mientras tanto.','Обсудите это с педиатром, попросите проверить слух и направить к логопеду. Ждать, что «само пройдёт», не нужно; играть можно продолжать.')
+  :left?L(`Faltan ${left} por contestar.`,`Осталось ответить: ${left}.`):L('Nada de lo que marcaste enciende una alerta. Llévalo igual a la revisión de los 2 años.','Ничего тревожного вы не отметили. Всё равно покажите это на осмотре в 2 года.');
+ const d=(i,h,b)=>`<details data-i="${i}" ${open.includes(i)?'open':''}><summary>${h}</summary>${b}</details>`,ul=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`,lk=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,pm='https://pmc.ncbi.nlm.nih.gov/articles/';
+ $('v-guia').innerHTML=`<div class="w sec"><h2>${L('Lista para el pediatra','Список для педиатра')}</h2><p>${L('Orientación alrededor de los 24 meses. No es un diagnóstico.','Ориентиры примерно к 24 месяцам. Это не диагноз.')}</p>${checks.map(c=>`<div class="q"><span>${L(c[1],c[2])}</span><div class="seg" role="group">${[['y',L('Sí','Да')],['n',L('No','Нет')],['q',L('No sé','Не знаю')]].map(o=>`<button data-chk="${c[0]}" data-a="${o[0]}" aria-pressed="${an(c[0])==o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('')}<p class="res" role="status">${res}</p></div>
+ <div class="band g"><div class="w sec"><h2>${L('Cómo ayudarle','Как помогать')}</h2>${tips.map((t,i)=>d('t'+i,L(t[0],t[1]),`<p style="padding-bottom:14px">${L(t[2],t[3])}</p>`)).join('')}</div></div>
+ <div class="g w sec"><h2>${L('Dos idiomas a la vez','Два языка сразу')}</h2><p>${L('El ruso sigue siendo la base; el español se suma.','Русский остаётся основой, испанский добавляется.')}</p>${ul([
+ L('Cada adulto habla en el idioma que domina, con naturalidad. «Una persona, un idioma» es cómodo, pero no hay investigación sólida que lo haga obligatorio.','Пусть каждый взрослый говорит на том языке, которым владеет свободно. Правило «один человек — один язык» удобно, но надёжных данных, что оно обязательно, нет.'),
+ L('Lo que cuenta es cuánto lo oye: ponle al español momentos fijos cada día, como la llamada, la canción o el baño.','Важно, сколько он слышит язык: дайте испанскому постоянные моменты каждый день — звонок, песенка, купание.'),
+ L('Si responde en ruso a una frase en español, entendió. Contesta «sí, pelota» y sigue.','Если он отвечает по-русски на испанскую фразу, значит, понял. Скажите «sí, pelota» и продолжайте.'),
+ L('Mezclar palabras de los dos idiomas es normal a esta edad.','Смешивать слова двух языков в этом возрасте нормально.')])}</div>
+ <div class="band g"><div class="w sec"><h2>${L('Qué dice la investigación','Что говорят исследования')}</h2><p>${L('Con sus límites, para que no esperes milagros.','И с ограничениями, чтобы не ждать чудес.')}</p>
+ ${d('e1',L('Entrenar a los padres ayuda','Обучение родителей помогает'),ul([L('Una revisión de 76 estudios asoció estos programas con mejor lenguaje en niños con retraso o riesgo.','Обзор 76 исследований связал такие программы с лучшей речью у детей с задержкой или риском.')+' '+lk(pm+'PMC6537769','Roberts, 2019'),L('En un ensayo con niños de 24 a 42 meses mejoró la comprensión, pero no el puntaje general de expresión. Seguían con retraso 51 %, contra 71 % sin programa.','В испытании с детьми 24–42 месяцев улучшилось понимание, но не общий балл активной речи. Задержка осталась у 51 % против 71 % без программы.')+' '+lk(pm+'PMC4379460','Roberts y Kaiser, 2015')]))}
+ ${d('e2',L('Pocas palabras, muchas repeticiones','Мало слов, много повторов'),ul([L('VAULT usó de 3 a 6 palabras por sesión, entre 45 y 90 veces cada una y en contextos variados, sin exigir que el niño hablara. Funcionó en 24 niños, con terapeutas en persona. El contador se inspira en eso, pero no lo sustituye.','В методике VAULT брали 3–6 слов за занятие, по 45–90 повторов в разных ситуациях, не требуя от ребёнка говорить. Помогло в группе из 24 детей, вживую со специалистом. Счётчик вдохновлён этим, но не заменяет занятия.')+' '+lk(pm+'PMC7213481','Alt, 2020')]))}
+ ${d('e3',L('Los turnos importan','Важен диалог'),ul([L('Más intercambios adulto-niño entre los 18 y 24 meses se asociaron con mejor lenguaje diez años después. Es una asociación, no prueba de causa.','Чем больше обмена репликами в 18–24 месяца, тем лучше речь через десять лет. Это связь, а не доказательство причины.')+' '+lk(pm+'PMC6192025','Gilkerson, 2018')]))}
+ ${d('e4',L('Pantallas y videollamadas','Экраны и видеосвязь'),ul([L('Entre 18 y 24 meses, la Academia Americana de Pediatría aconseja muy poca pantalla, siempre acompañada. Por eso esta app es para el adulto.','В 18–24 месяца Американская академия педиатрии советует очень мало экрана и только вместе со взрослым. Поэтому приложение — для взрослого.')+' '+lk('https://www.aap.org/en/patient-care/media-and-children/center-of-excellence-on-social-media-and-youth-mental-health/qa-portal/qa-portal-library/qa-portal-library-questions/screen-time-for-infants/','AAP'),L('En un estudio con 36 niños de 24 a 30 meses, aprendieron verbos en vivo y por videollamada, no con video grabado.','В исследовании 36 детей 24–30 месяцев учили глаголы вживую и по видеосвязи, но не по записи.')+' '+lk(pm+'PMC3962808','Roseberry, 2014'),L('Otro, con 176 niños, no lo confirmó: la videollamada sola no bastó.','Другое, со 176 детьми, этого не подтвердило: одной видеосвязи не хватило.')+' '+lk('https://www.frontiersin.org/articles/10.3389/fpsyg.2018.02195','Troseth, 2018')]))}
+ ${d('e5',L('Bilingüismo y referencias de edad','Двуязычие и возрастные ориентиры'),ul([L('Sumar ambos idiomas es la mejor medida del vocabulario de un niño bilingüe pequeño.','Сумма слов на двух языках — лучший показатель словаря маленького билингва.')+' '+lk(pm+'PMC5021218/','Hoff y Core, 2015'),L('Referencias de 19 a 24 meses.','Ориентиры для 19–24 месяцев.')+' '+lk('https://www.asha.org/public/developmental-milestones/communication-milestones-19-to-24-months/','ASHA'),L('Señales para evaluar sin demora.','Когда не откладывать обследование.')+' '+lk('https://aafp.org/pubs/afp/issues/2023/0800/speech-language-delay-children.html','AAFP, 2023')]))}</div></div>`}
+
+const ic=['M4 11l8-7 8 7v9H4z','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5 6c6 3 8 9 6 15','M4 5h16v11H11l-5 4v-4H4z','M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14'];
+const views={hoy,jugar,palabras,guia};let timer=0;
+function chrome(){document.documentElement.lang=ui;$('spk').setAttribute('aria-label',L('Idioma en que le hablas','Язык, на котором вы говорите'));$('spk').innerHTML=[['ru','Русский'],['es','Español']].map(x=>`<button data-sp="${x[0]}" aria-pressed="${sp==x[0]}">${x[1]}</button>`).join('');$('uil').textContent=L('Меню по-русски','Menú en español');
+ $('nav').innerHTML=[['hoy','Hoy','Сегодня'],['jugar','Jugar','Играть'],['palabras','Palabras','Слова'],['guia','Guía','Советы']].map((x,i)=>`<a href="#${x[0]}" ${view==x[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[i]}"/></svg>${L(x[1],x[2])}</a>`).join('')}
+function render(){if(timer&&view=='hoy')return;const f=document.activeElement,key=f&&['rep','st','l','star','chk','a','cur','undo'].filter(k=>f.dataset?.[k]!==undefined).map(k=>`[data-${k}="${f.dataset[k]}"]`).join('');views[view]();if(key)document.querySelector('main '+key)?.focus({preventScroll:true})}
+function go(){const h=location.hash.slice(1);view=views[h]?h:'hoy';clearInterval(timer);timer=0;for(const k in views)$('v-'+k).hidden=k!=view;chrome();render();scrollTo(0,0)}
+addEventListener('hashchange',go);
+function wait(){if(timer)return;const r=$('ring'),s=Date.now();$('wt').textContent=L('Míralo. No hables todavía…','Смотрите на него. Пока молчите…');
+ timer=setInterval(()=>{const p=Math.min(1,(Date.now()-s)/1e4);r.style.setProperty('--p',p*100+'%');r.firstChild.textContent=Math.ceil(10-p*10)+' s';if(p==1){clearInterval(timer);timer=0;r.firstChild.textContent='✓';$('wt').textContent=L('¿Miró, señaló o hizo un sonido? Fue su turno: respóndele con la palabra. Si no, dila tú y sigan jugando.','Посмотрел, показал, издал звук? Это был его ход: ответьте словом. Если нет — скажите сами и играйте дальше.')}},100)}
+function summary(){const s=sums(),a=all(),g=(l,n)=>a.filter(w=>stat(w.id,l)==n).map(w=>w[l]||w.ru||w.es).join(', ')||'—',lab={y:L('sí','да'),n:L('no','нет'),q:L('no sé','не знаю')};
+ return[L('Resumen de lenguaje','Сводка о речи')+' · '+day(),L('Dice','Говорит')+`: ${s.ru+s.es} (${s.ru} RU + ${s.es} ES)`,L('Dice en ruso','Говорит по-русски')+': '+g('ru',2),L('Dice en español','Говорит по-испански')+': '+g('es',2),L('Entiende en ruso','Понимает по-русски')+': '+g('ru',1),L('Entiende en español','Понимает по-испански')+': '+g('es',1),'',...checks.map(c=>L(c[1],c[2])+' '+(lab[D['check/'+c[0]]?.a]||'—'))].join('\n')}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||$('play').contains(b))return;const d=b.dataset;
+ if(d.sp){sp=d.sp;ls('sp',sp);clearInterval(timer);timer=0;chrome();render()}
+ else if(b.id=='uil'){ui=ui=='es'?'ru':'es';ls('ui',ui);clearInterval(timer);timer=0;chrome();render()}
+ else if(b.id=='ring')wait();
+ else if(d.cur){cur=+d.cur;clearInterval(timer);timer=0;render()}
+ else if(d.rep||d.undo){const id=d.rep||d.undo,t=day();clearInterval(timer);timer=0;put('reps/'+t+'_'+id,{d:t,n:Math.max(0,rep(id)+(d.rep?1:-1))})}
+ else if(d.say)speak(d.say);
+ else if(d.play)play(deck.findIndex(w=>w.id==d.play));
+ else if(d.st)put('words/'+d.st,{[d.l]:(stat(d.st,d.l)+1)%3});
+ else if(d.star){let t=targets().map(w=>w.id);if(t.includes(d.star)){if(t.length==1)return note(L('Deja al menos una palabra.','Оставьте хотя бы одно слово.'));t=t.filter(x=>x!=d.star)}else{if(t.length>5)return note(L('Ya tienes 6. Quita una estrella para elegir otra.','Уже 6 слов. Снимите звёздочку, чтобы выбрать другое.'));t.push(d.star)}note('');put('meta/plan',{targets:t})}
+ else if(d.del){if(b.dataset.sure)put('words/'+d.del,{gone:true});else{b.dataset.sure=1;b.textContent=L('¿Seguro? Toca otra vez','Точно? Нажмите ещё раз')}}
+ else if(d.chk)put('check/'+d.chk,{a:d.a});
+ else if(d.copy){try{await navigator.clipboard.writeText(summary());b.textContent=L('Copiado','Скопировано')}catch{b.textContent=L('No se pudo copiar','Не удалось скопировать')}}});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({r:$('nru')?.value||'',e:$('nes')?.value||'',find,cur}));
+const start=s=>{find=s?.find||'';cur=s?.cur||0;go();if($('nru')){$('nru').value=s?.r||'';$('nes').value=s?.e||''}};
+try{speechSynthesis.onvoiceschanged=()=>render()}catch{}
+go();hot?.ready?hot.ready(start):start(hot?.data);
+}</script>
+</body></html>
