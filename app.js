@@ -3,8 +3,16 @@ const $ = id => document.getElementById(id);
 const modal = $('dialog');
 const safe = value => String(value??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const icon = key => `<span class="icon" aria-hidden="true">${icons[key]||''}</span>`;
+const vector = new Set(['milk','rain','snow','cloud']);
 const art = key => `<img src="${asset('art',key)}" alt="" draggable="false">`;
-const asset = (type,key) => `media/${type}/${key}.${type==='art'?'webp':'mp3'}`;
+const fxDots = {drops:3,puffs:3,steam:3,zzz:3,glint:1,glow:1,flakes:7,rain:6,line:1};
+// A picture that moves once when its word is heard (see animate). The square keeps effects on the drawing.
+const pic = key => {
+  const c=cards.find(x=>x.key===key);
+  const fx=c?.fx?`<span class="fx ${c.fx}" aria-hidden="true">${'<i></i>'.repeat(fxDots[c.fx]||0)}</span>`:'';
+  return `<span class="pic m-${c?.motion||'pop'}" data-k="${key}"><span class="sq">${art(key)}${fx}</span></span>`;
+};
+const asset = (type,key) => `media/${type}/${key}.${type==='art'?(vector.has(key)?'svg':'webp'):'mp3'}`;
 const read = (key,fallback) => {
   try {return JSON.parse(localStorage.getItem('pp-'+key)) ?? fallback}
   catch {return fallback}
@@ -20,8 +28,10 @@ let ui=read('ui','es')==='ru'?'ru':'es';
 let voice=read('sp',ui)==='ru'?'ru':'es';
 let data=read('data',{});
 let topic=0, idea=0, activity=0, current=0, page='jugar', query='', waitTimer;
-let session=null, player=null, previousFocus;
-const tabs=[['jugar','Jugar','Игры','blocks'],['hoy','Semana','Неделя','star'],['palabras','Diario','Дневник','notebook-pen'],['guia','Guía','Советы','book-open']];
+let session=null, player=null, previousFocus, call=null, callTick, pending=null;
+// Family videos: shared ones live in the artifact (db + assets), local ones in this browser (IndexedDB).
+let clips={}, localClips={}; const clipUrls={}, cloud={db:null,assets:null};
+const tabs=[['jugar','Jugar','Игры','blocks'],['hoy','Semana','Неделя','star'],['palabras','Diario','Дневник','notebook-pen'],['videos','Videos','Видео','video'],['guia','Guía','Советы','book-open']];
 const button=(action,txt,cls='',attr='')=>`<button type="button" data-action="${action}" class="${cls}" ${attr}>${txt}</button>`;
 const link=(name,url)=>`<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${safe(name)}</a>`;
 const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -33,12 +43,15 @@ const targets=()=>{let a=all(),t=(data['meta/plan']?.targets||['day','esche','my
 function notice(msg=''){$('notice').hidden=!msg;$('notice').textContent=msg}
 function put(key,patch){data[key]={...data[key],...patch};save('data',data)}
 function stopVoice(){
-  if(player){player.onerror=null;player.pause();player=null}
+  if(player){player.onerror=null;player.onended=null;try{player.pause()}catch{}if(player.tagName==='VIDEO')player.remove();player=null}
 }
-function listen(key) {
+// quiet: a spoken prompt that must not show which picture it names.
+function listen(key,quiet=false) {
   stopVoice();
   if(!cards.some(c=>c.key===key)||document.hidden)return;
   if($('soundStatus'))$('soundStatus').textContent='';
+  const clip=clipFor(key);
+  if(clip&&clipSrc(clip)){playClip(key,clip,quiet);return}
   const track=new Audio(asset(voice,key));
   track.volume=0.65;
   player=track;
@@ -50,7 +63,26 @@ function listen(key) {
     else notice(msg);
   };
   track.onerror=failed;
+  if(!quiet)animate(key);
   track.play().catch(failed);
+}
+function animate(key){
+  (modal.open?modal:document).querySelectorAll(`.pic[data-k="${key}"]`).forEach(el=>{
+    el.classList.remove('play');void el.offsetWidth;el.classList.add('play');
+    el.onanimationend=e=>{if(e.target===el.querySelector('img'))el.classList.remove('play')};
+  });
+}
+// A family video plays inside its picture; a small picture or a prompt plays only its sound.
+function playClip(key,clip,quiet){
+  const v=document.createElement('video');
+  v.src=clipSrc(clip);v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+  const host=!quiet&&[...(modal.open?modal:document).querySelectorAll(`.pic[data-k="${key}"] .sq`)].find(el=>(el.getBoundingClientRect?.().height||0)>=110);
+  if(host){v.className='clip';host.append(v)}else{v.className='clipHidden';document.body.append(v)}
+  player=v;
+  const fail=()=>{if(player!==v)return;stopVoice();notice(L('No se pudo reproducir el video. Dilo tú: ','Видео не воспроизводится. Скажите сами: ')+wordOf(cards.find(c=>c.key===key)))};
+  v.onerror=fail;
+  v.onended=()=>{if(player===v)stopVoice()};
+  const p=v.play();if(p)p.catch(fail);
 }
 function show(content,kind='sheet') {
   if(!modal.open) previousFocus=document.activeElement;
@@ -63,6 +95,7 @@ function show(content,kind='sheet') {
 }
 function closeModal(){
   clearTimeout(session?.timeout);
+  clearInterval(callTick);call=null;
   session=null;
   stopVoice();
   modal.close();
@@ -84,7 +117,7 @@ function render() {
   $('header').innerHTML=`<div class="wrap bar"><a class="brand" href="#jugar">${art('book')}${L('Primeras palabras','Первые слова')}</a>
     <nav>${tabs.map(([id,es,ru,i])=>`<a href="#${id}" ${id===page?'aria-current="page"':''}>${icon(i)}${L(es,ru)}</a>`).join('')}</nav>
     <div class="locale" role="group" aria-label="${L('Idioma del menú','Язык меню')}">${['es','ru'].map(l=>button('menu:'+l,l==='es'?'ES':'RU','',`lang="${l}" aria-label="${l==='es'?'Español':'Русский'}" aria-pressed="${l===ui}"`)).join('')}</div></div>`;
-  $('main').innerHTML=({jugar:home,hoy:week,palabras:diary,guia:guide})[page]();
+  $('main').innerHTML=({jugar:home,hoy:week,palabras:diary,videos,guia:guide})[page]();
   $('foot').innerHTML=`<div class="wrap row between">${icon('shield-check')}<span>${L('Diario privado en este navegador','Дневник хранится в этом браузере')}</span>${button('credits',L('Fuentes y créditos','Источники и авторы'),'text')}</div>`;
   if(page==='palabras')listWords();
 }
@@ -105,12 +138,17 @@ function home(){
       <div class="heroImage">${art(ideas[idea][0])}</div>
     </section>
     <section><div class="row between heading"><div><h2>${L('Juntos en pantalla','Вместе у экрана')}</h2>
-    <p>${L('Desde los 2 años con un adulto · Hasta 2 min','От 2 лет со взрослым · До 2 минут')}</p></div>${languageSelect()}</div>
+    <p>${L('Siempre con un adulto · Hasta 2 min','Всегда со взрослым · До 2 минут')}</p></div>${languageSelect()}</div>
     <div class="modes">${modes.map((mode,i)=>button('mode:'+i,
       `<span class="picture">${art(mode[4])}</span><span class="cardText"><strong>${label(mode)}</strong><small>${label(mode,2)}</small></span><span class="go">${icon('arrow-right')}</span>`,'mode tone'+i)).join('')}</div></section>
+    <section class="call"><div><p class="eyebrow">${icon('video')}${L('Videollamada','Видеозвонок')}</p>
+      <h2>${L('Llamada guiada, paso a paso','Звонок по шагам')}</h2>
+      <p>${L('Seis momentos cortos para hablar con él a distancia: las mismas tarjetas o juguetes en las dos casas y un adulto a su lado.','Шесть коротких шагов для разговора на расстоянии: одинаковые карточки или игрушки в обоих домах и взрослый рядом с малышом.')}</p>
+      ${button('call:prep',L('Preparar la llamada','Подготовить звонок')+icon('arrow-right'),'primary')}</div>
+      <div class="callPics" aria-hidden="true">${topicCards().map(c=>art(c.key)).join('')}</div></section>
     <section class="more"><h2>${L('Para jugar en familia','Семейные игры')}</h2>
     <details><summary>${L('Sin pantalla','Без экрана')}</summary><div class="grid">${ideasList('p')}</div></details>
-    <details><summary>${L('Por videollamada','По видеосвязи')}</summary><div class="grid">${ideasList('v')}</div></details></section></div>`;
+    <details><summary>${L('Ideas para videollamada','Идеи для видеосвязи')}</summary><div class="grid">${ideasList('v')}</div></details></section></div>`;
 }
 function showIdea(i){
   const a=games[i];
@@ -126,16 +164,15 @@ function setup(){
   ${title(label(m))}<p>${label(m,5)}</p>
   <div class="row between"><b>${L('Idioma del juego','Язык игры')}</b>${languageSelect(true)}</div>
   <label class="field">${L('Palabras para explorar','Слова для игры')}<select id="topic">${topics.map((t,i)=>`<option value="${i}" ${i===topic?'selected':''}>${label(t)}</option>`).join('')}</select></label>
-  <div class="samples">${topicCards().map(c=>button('say:'+c.key,art(c.key)+`<span lang="${voice}">${c[voice]}</span>`)).join('')}</div>
-  <p class="soft">${L('Tres turnos o dos minutos. Usa una pantalla grande sin reflejos y volumen bajo. Puede señalar y tú tocar.','Три хода или две минуты. Выберите большой экран без бликов и тихий звук. Малыш может показать, а вы нажмёте.')}</p>
-  <label class="consent"><input type="checkbox" id="together">${L('Ya cumplió 2 años y jugaremos juntos.','Малышу уже есть 2 года. Будем играть вместе.')}</label>
+  <div class="samples">${topicCards().map(c=>button('say:'+c.key,pic(c.key)+`<span lang="${voice}">${safe(wordOf(c))}</span>`)).join('')}</div>
+  <p class="soft">${L('Tres turnos o dos minutos. Siéntate a su lado: tú nombras, él señala y tú tocas si hace falta. Pantalla grande, sin reflejos y volumen bajo.','Три хода или две минуты. Сядьте рядом: вы называете, малыш показывает, а нажать можете вы. Большой экран без бликов и тихий звук.')}</p>
   <p id="soundStatus" role="status"></p>
-  ${button('start',L('Empezar juntos','Начать игру')+icon('arrow-right'),'primary wide','disabled')}
+  ${button('start',L('Empezar juntos','Начать игру')+icon('arrow-right'),'primary wide')}
   ${button('offline',L('Prefiero jugar sin pantalla','Лучше без экрана'),'text wide')}`);
 }
 function topicCards(){return topics[topic][2].split(' ').map(k=>cards.find(c=>c.key===k))}
 function start(){
-  if(!$('together')?.checked||session)return;
+  if(session)return;
   stopVoice();
   session={deck:topicCards(),index:0,until:Date.now()+120000,timeout:setTimeout(finish,120000)};
   turn();
@@ -147,20 +184,20 @@ function turn(){
   s.options=Math.random()<.5?[s.card,other]:[other,s.card];
   s.reveal=activity===2;
   board();
-  if(activity===1&&!s.muted)listen(s.card.key);
+  if(activity===1&&!s.muted)listen(s.card.key,true);
 }
 function board(){
   const s=session, c=s.card;
   const single=activity===0||s.reveal;
   const heading=activity===0?L('Toca y escucha','Нажми и слушай'):s.reveal?L('Mira conmigo','Посмотри со мной'):activity===1?L('¿Dónde está?','Где это?'):L('¿Cuál viste?','Что ты видел?');
-  const tile=w=>button('choose:'+w.key,art(w.key)+(single?`<strong lang="${voice}">${w[voice]}</strong>`:''),'tile',`aria-label="${w[voice]}" lang="${voice}"`);
+  const tile=w=>button('choose:'+w.key,pic(w.key)+(single?`<strong lang="${voice}">${safe(wordOf(w))}</strong>`:''),'tile',`aria-label="${safe(wordOf(w))}" lang="${voice}"`);
   show(`<div class="gameWrap">
     <div class="row between gameTop">${button('finish',icon('circle-stop')+L('Terminar','Закончить'),'stop')}<span class="dots" aria-hidden="true">${s.deck.map((_,i)=>`<i class="${i===s.index?'here':''}"></i>`).join('')}</span>
     ${button('mute',icon(s.muted?'ear':'volume-2')+L(s.muted?'Activar voz':'Silenciar',s.muted?'Вкл. звук':'Без звука'),'stop',`aria-pressed="${!!s.muted}"`)}</div>
     <div class="question">${title(heading)}
-    ${activity===1?button('repeat',icon('volume-2')+`<span lang="${voice}">${c[voice]}</span>`,'repeat',s.muted?'disabled':''):''}</div>
+    ${activity===1?button('repeat',icon('volume-2')+`<span lang="${voice}">${safe(wordOf(c))}</span>`,'repeat',s.muted?'disabled':''):''}</div>
     <div class="tiles ${single?'one':'pair'}">${(single?[c]:s.options).map(tile).join('')}</div>
-    <div class="feedback"><p id="hint" aria-live="polite">${single?`<span lang="${voice}">${c.phrase[voice]}</span>`:L('También puedes señalar.','Можно показать пальцем.')}</p><p role="status" id="soundStatus"></p></div>
+    <div class="feedback"><p id="hint" aria-live="polite">${single?`<span lang="${voice}">${phraseOf(c)}</span>`:L('También puedes señalar.','Можно показать пальцем.')}</p><p role="status" id="soundStatus"></p></div>
     <div class="controls row">
     ${activity===2&&!s.reveal?button('look',icon('rotate-ccw')+L('Volver a ver','Посмотреть'),'text'):''}
     ${s.reveal?button('hide',L('Ocultar y buscar','Спрятать и найти')+icon('arrow-right'),'primary'):
@@ -174,8 +211,8 @@ function choose(key,b){
   modal.querySelectorAll('.tile').forEach(el=>el.classList.remove('picked'));
   b.classList.add('picked');
   const right=key===s.card.key;
-  $('hint').innerHTML=`<span lang="${voice}">${right?w.phrase[voice]:w[voice]}</span>`+
-    (right?'':(activity===1?phrase(' · ¿Dónde está? ',' · Где? ')+s.card[voice]:L(' · Mira de nuevo',' · Посмотри ещё раз')));
+  $('hint').innerHTML=`<span lang="${voice}">${right?phraseOf(w):safe(wordOf(w))}</span>`+
+    (right?'':(activity===1?phrase(' · ¿Dónde está? ',' · Где? ')+safe(wordOf(s.card)):L(' · Mira de nuevo',' · Посмотри ещё раз')));
 }
 function finish(){
   if(!session||session.done)return;
@@ -213,13 +250,13 @@ function week(){
   return `<div class="wrap simple">${heading(L('Palabras de la semana','Слова недели'),L('Elige hasta seis con la estrella del diario.','Отметьте звёздочкой до шести слов в дневнике.'),languageSelect())}
     <div class="row picks">${t.map((item,i)=>button('pick:'+i,safe(item[voice]||item.es||item.ru),'',`aria-pressed="${i===current}"`)).join('')}</div>
     <section class="panel feature">
-    ${card?art(card.key):''}
+    ${card?pic(card.key):''}
     <div><h2 lang="${voice}">${safe(w[voice]||w.es||w.ru)}</h2>
     <p>${names(w)}</p>
     ${phrases.length?`<p class="example" lang="${voice}">${safe(phrases[n%phrases.length])}</p>`:''}
     <div class="row">${button('count',L('La dije','Произнесено')+' · '+n,'primary') }
     ${n?button('undo',icon('minus')+L('Quitar una','Убрать одно')):''}
-    ${card?button('say:'+card.key,icon('volume-2')+card[voice]):''}</div></div></section>
+    ${card?button('say:'+card.key,icon('volume-2')+safe(wordOf(card))):''}</div></div></section>
     <div class="grid"><section class="panel"><h2>${label(tip)}</h2><p>${label(tip,2)}</p>
     ${button('wait',icon('clock')+L('Pausa opcional · 10 s','Пауза по желанию · 10 с'))}
     <p id="waiting">${L('Si responde antes, contesta en ese momento.','Если ребёнок ответит раньше, сразу откликнитесь.')}</p></section>
@@ -291,7 +328,7 @@ function guide(){
     ${button('summary',L('Ver resumen','Сводка'),'primary')}
     </section>
     <section class="panel"><h2>${L('Privacidad','Конфиденциальность')}</h2>
-    <p>${L('El diario solo está en este navegador y puede perderse si borras sus datos o cambias de dispositivo o archivo. Cualquier persona con acceso al navegador podría leerlo. No hay cuenta, micrófono, cámara ni analítica. Los enlaces de las fuentes abren sitios externos.','Дневник хранится в этом браузере и может пропасть при очистке данных или смене устройства или файла. Любой пользователь браузера может его прочесть. Нет аккаунта, микрофона, камеры или аналитики. Ссылки на источники открывают внешние сайты.')}</p>
+    <p>${L('El diario solo está en este navegador y puede perderse si borras sus datos o cambias de dispositivo o archivo. Cualquier persona con acceso al navegador podría leerlo. No hay cuenta, micrófono, cámara ni analítica. Los videos de casa que subas a la app los ve quien tenga acceso a ella; los que se guardan en el navegador quedan solo en ese dispositivo. Los enlaces de las fuentes abren sitios externos.','Дневник хранится в этом браузере и может пропасть при очистке данных или смене устройства или файла. Любой пользователь браузера может его прочесть. Нет аккаунта, микрофона, камеры или аналитики. Домашние видео, загруженные в приложение, видят все, у кого есть доступ; видео, сохранённые в браузере, остаются только на этом устройстве. Ссылки на источники открывают внешние сайты.')}</p>
     ${button('reset',L('Borrar registros locales','Удалить местные записи'),'text')}</section></div>`;
 }
 function credits(){
@@ -301,15 +338,281 @@ function credits(){
     <h3>${L('Ilustraciones','Иллюстрации')}</h3>
     <p>© 2012 Art4Apps.org · © 2022 Timothée Giet · ${link('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/')} · ${link('KDE / README',sourceBase+'words/words-webp/README')}</p>
     <p>${['ball','bubble','block'].map(k=>link(k+'.webp',sourceBase+'words/words-webp/'+k+'.webp')).join(' · ')}</p>
+    <p>${L('Leche, lluvia, nieve y nube: dibujos propios de First-Words, CC BY-SA 4.0.','Молоко, дождь, снег и облако: собственные рисунки First-Words, CC BY-SA 4.0.')}</p>
     <h3>${L('Grabaciones en español','Записи на испанском')}</h3>
     <p>© 2011 Smart4Kids.com · ${link('CC BY-SA',sourceBase+'voices/LICENSE')} · OGG → MP3</p>
     <h3>${L('Grabaciones en ruso','Записи на русском')}</h3>
     <p>Wikimedia Commons · ${link('Russian Intensive · MP3',voiceSource)}</p>
     ${recordings.map(([k,w,author,l,u,url])=>`<details><summary>${cards.find(c=>c.key===k).es} · ${w}</summary>
-      <p>${link('Art4Apps',sourceBase+'words/words-webp/'+k+'.webp')} · ${link('Smart4Kids',sourceBase+'voices/es/words/'+k+'.ogg')} · ${link(w,url)} © ${safe(author)} · ${link(l,u)}</p></details>`).join('')}
+      <p>${vector.has(k)?L('Dibujo propio','Свой рисунок'):link('Art4Apps',sourceBase+'words/words-webp/'+k+'.webp')} · ${link('Smart4Kids',sourceBase+'voices/es/words/'+k+'.ogg')} · ${link(w,url)} © ${safe(author)} · ${link(l,u)}</p></details>`).join('')}
     <p>${link('Nunito · OFL','https://github.com/google/fonts/tree/main/ofl/nunito')} · ${link('Lucide · ISC / MIT','https://github.com/lucide-icons/lucide/blob/main/LICENSE')}</p>`);
 }
 
+
+// ---------- Family videos ----------
+const clipKey=(key,lang)=>key+'_'+lang;
+const clipFor=(key,lang=voice)=>localClips[clipKey(key,lang)]||clips[clipKey(key,lang)]||null;
+function clipSrc(c){
+  if(c.blob){try{return clipUrls[c.k]||(clipUrls[c.k]=URL.createObjectURL(c.blob))}catch{return ''}}
+  return c.asset?'/_blob/'+c.asset:'';
+}
+// The word as the family says it (a family video can say «carro» where the recording says «coche»).
+const wordOf=(card,lang=voice)=>clipFor(card.key,lang)?.word||card[lang];
+function phraseOf(card){
+  const text=card.phrase[voice], own=clipFor(card.key)?.word;
+  return safe(own&&text.includes(card[voice])?text.split(card[voice]).join(own):text);
+}
+let base;
+function idb(){
+  return base||=new Promise((ok,no)=>{
+    if(typeof indexedDB==='undefined')return no(new Error('no idb'));
+    try{const r=indexedDB.open('pp-clips',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'k'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}
+  });
+}
+async function idbDo(mode,fn){
+  const d=await idb();
+  return new Promise((ok,no)=>{const q=fn(d.transaction('clips',mode).objectStore('clips'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+}
+async function loadLocal(){
+  try{
+    for(const r of await idbDo('readonly',st=>st.getAll()))
+      if(r?.k&&r.blob&&cards.some(c=>c.key===r.key))localClips[r.k]={...r,local:true};
+    clipsChanged();
+  }catch{}
+}
+async function connect(){
+  loadLocal();
+  if(!window.claude?.use)return;
+  try{
+    const db=await claude.use('db');
+    if(db){
+      cloud.db=db;
+      db.collection('clips').onSnapshot(snap=>{
+        const next={};
+        for(const d of snap.docs){
+          const v=d.data();
+          if(v&&cards.some(c=>c.key===v.key)&&(v.lang==='es'||v.lang==='ru')&&d.id===clipKey(v.key,v.lang)&&/^[A-Za-z0-9_-]{8,64}$/.test(String(v.asset)))
+            next[d.id]={k:d.id,key:v.key,lang:v.lang,asset:v.asset,word:String(v.word||'').slice(0,30),who:String(v.who||'').slice(0,24)};
+        }
+        clips=next;clipsChanged();
+      },()=>{});
+      importOld(db);
+    }
+    cloud.assets=await claude.use('assets');
+    clipsChanged();
+  }catch{}
+}
+function clipsChanged(){if(!modal.open&&page==='videos')render()}
+// Notes saved by the first version of the app in its shared database come back once into this diary.
+async function importOld(db){
+  if(read('imported',0))return;
+  try{
+    let added=0;
+    for(const col of ['words','reps','meta','check']){
+      const snap=await db.collection(col).get();
+      if(snap.metadata?.fromCache)return;
+      for(const d of snap.docs){
+        const k=col+'/'+d.id, v=d.data();
+        if(v&&typeof v==='object'&&!(k in data)){data[k]=JSON.parse(JSON.stringify(v));added++}
+      }
+    }
+    save('imported',1);
+    if(added){save('data',data);if(!modal.open)render();notice(L('Se recuperaron las anotaciones guardadas antes en la app.','Восстановлены записи, сохранённые в приложении раньше.'))}
+  }catch{}
+}
+function videos(){
+  const shared=!!(cloud.assets&&cloud.db);
+  const tips=[
+    ['Usa el objeto de su casa o uno igual: su carro, su vaso, su pelota.','Возьмите его вещь или такую же: его машинку, чашку, мяч.'],
+    ['Mira a la cámara y di la palabra despacio, dos o tres veces, con pausas.','Смотрите в камеру и скажите слово медленно, два-три раза, с паузами.'],
+    ['Añade una idea corta con acción: «¡Carro! El carro va. ¡Pi-pi!»','Добавьте короткую фразу с действием: «Машина! Машина едет. Би-би!»'],
+    ['Graba con luz y sin tele ni música de fondo. De 5 a 10 segundos.','Снимайте при хорошем свете, без телевизора и музыки. 5–10 секунд.'],
+    ['Papá en español y mamá en ruso: cada quien en el idioma en que habla con él.','Папа по-испански, мама по-русски: каждый на том языке, на котором говорит с малышом.']];
+  return `<div class="wrap simple">
+  ${heading(L('Videos de casa','Домашние видео'),L('Graba un video corto con el objeto real y di su nombre. Los juegos lo usarán en lugar de la voz grabada, en el idioma elegido.','Снимите короткое видео с настоящим предметом и назовите его. В играх оно заменит записанный голос на выбранном языке.'),languageSelect())}
+  <section class="panel tips"><h2>${L('Cómo grabar','Как снимать')}</h2>
+  <ol>${tips.map(t=>`<li>${L(...t)}</li>`).join('')}</ol>
+  <p class="soft">${shared?L('Se guardan en la app: los ve quien tenga acceso a ella. Formatos MP4 o WebM, hasta 32 MB. No grabes al niño.','Видео сохраняются в приложении, их видят все, у кого есть доступ. Форматы MP4 или WebM, до 32 МБ. Не снимайте малыша.'):L('Se guardan solo en este navegador. No grabes al niño.','Видео сохраняются только в этом браузере. Не снимайте малыша.')}</p></section>
+  <section class="panel"><h2>${L('Palabras','Слова')}</h2>${cards.map(clipRow).join('')}</section></div>`;
+}
+function clipRow(card){
+  const c=clipFor(card.key);
+  const where=c?((c.who?safe(c.who)+' · ':'')+(c.local?L('en este navegador','в этом браузере'):L('en la app','в приложении'))):L('Voz del juego','Голос игры');
+  return `<div class="clipRow ${c?'has':''}">${art(card.key)}<div><strong lang="${voice}">${safe(wordOf(card))}</strong><small>${where}</small></div>
+  <div class="row">${c?button('clipview:'+card.key,icon('circle-play')+L('Ver','Смотреть'),'small')+button('clipdel:'+card.key,L('Quitar','Удалить'),'text small'):''}
+  <label class="pick">${icon('video')}<span>${c?L('Cambiar','Заменить'):L('Grabar o elegir','Снять или выбрать')}</span><input type="file" accept="video/*" data-clip="${card.key}" aria-label="${L('Video para','Видео для')} ${safe(card[voice])}"></label></div></div>`;
+}
+function pickClip(input){
+  const file=input.files?.[0], card=cards.find(c=>c.key===input.dataset.clip);
+  input.value='';
+  if(!file||!card)return;
+  if(!/^video\//.test(file.type)&&!/\.(mp4|webm|mov)$/i.test(file.name))return notice(L('Elige un archivo de video.','Выберите видеофайл.'));
+  let url='';try{url=URL.createObjectURL(file)}catch{}
+  pending={key:card.key,lang:voice,file,url};
+  show(`<div class="row between">${title(L('Nuevo video','Новое видео'))}${closeBtn()}</div>
+  ${url?`<video class="preview" src="${url}" controls playsinline></video>`:''}
+  <label class="field">${L('Palabra tal como la dices','Слово, как вы его говорите')}<input id="clipWord" maxlength="30" lang="${voice}" autocomplete="off" value="${safe(card[voice])}"></label>
+  <label class="field">${L('¿Quién habla?','Кто говорит?')}<input id="clipWho" maxlength="24" autocomplete="off" placeholder="${L('Papá','Мама')}" value="${safe(read('who',''))}"></label>
+  <p class="soft" id="clipInfo"></p><p role="status" id="clipStatus"></p>
+  ${button('clipsave',L('Guardar video','Сохранить видео'),'primary wide')}`);
+  const v=modal.querySelector('video.preview');
+  if(v)v.onloadedmetadata=()=>{if(v.duration>20&&$('clipInfo'))$('clipInfo').textContent=L('Dura más de 20 segundos. Mejor corto: de 5 a 10.','Видео длиннее 20 секунд. Лучше короче: 5–10 секунд.')};
+}
+async function saveClip(btn){
+  const p=pending;if(!p)return;
+  const card=cards.find(c=>c.key===p.key), k=clipKey(p.key,p.lang), status=$('clipStatus');
+  const word=($('clipWord').value||'').trim().slice(0,30)||card[p.lang];
+  const who=($('clipWho').value||'').trim().slice(0,24);
+  save('who',who);
+  const ext=(p.file.name.split('.').pop()||'').toLowerCase();
+  const type=p.file.type||({mp4:'video/mp4',webm:'video/webm'})[ext]||'';
+  const shareable=type==='video/mp4'||type==='video/webm';
+  btn.disabled=true;status.textContent=L('Guardando…','Сохраняем…');
+  if(cloud.assets&&cloud.db&&shareable){
+    if(p.file.size>32*1024*1024){status.textContent=L('El video pesa más de 32 MB. Grábalo más corto o en menor calidad.','Видео больше 32 МБ. Снимите короче или в меньшем качестве.');btn.disabled=false;return}
+    try{
+      const r=await cloud.assets.upload(p.file,{type});
+      const old=clips[k];
+      await cloud.db.doc('clips/'+k).set({key:p.key,lang:p.lang,word,who,asset:r.id,type,at:Date.now()});
+      clips[k]={k,key:p.key,lang:p.lang,word,who,asset:r.id};
+      if(old?.asset&&old.asset!==r.id)cloud.assets.delete(old.asset).catch(()=>{});
+      if(localClips[k]){delete localClips[k];idbDo('readwrite',st=>st.delete(k)).catch(()=>{})}
+      return clipDone(L('Video guardado en la app.','Видео сохранено в приложении.'));
+    }catch(e){
+      if(e?.code==='unsupported_type'){status.textContent=e.message||'';btn.disabled=false;return}
+      status.textContent=L('No se pudo subir a la app; se guarda en este navegador.','Не удалось загрузить в приложение; сохраняем в этом браузере.');
+    }
+  }
+  try{
+    await idbDo('readwrite',st=>st.put({k,key:p.key,lang:p.lang,word,who,type,blob:p.file,at:Date.now()}));
+    if(clipUrls[k]){try{URL.revokeObjectURL(clipUrls[k])}catch{}delete clipUrls[k]}
+    localClips[k]={k,key:p.key,lang:p.lang,word,who,blob:p.file,local:true};
+    clipDone(cloud.assets&&!shareable?L('Este formato no se puede subir a la app (usa MP4 o WebM). Quedó guardado en este navegador.','Этот формат нельзя загрузить в приложение (нужен MP4 или WebM). Видео сохранено в этом браузере.'):L('Video guardado en este navegador.','Видео сохранено в этом браузере.'));
+  }catch{status.textContent=L('Este navegador no pudo guardar el video.','Браузер не смог сохранить видео.');btn.disabled=false}
+}
+function clipDone(msg){
+  if(pending?.url){try{URL.revokeObjectURL(pending.url)}catch{}}
+  pending=null;closeModal();render();notice(msg);
+}
+async function deleteClip(key,el){
+  if(!el.dataset.confirm){el.dataset.confirm='1';el.textContent=L('¿Quitar? Confirmar','Удалить? Подтвердить');return}
+  const k=clipKey(key,voice);
+  if(localClips[k]){
+    try{await idbDo('readwrite',st=>st.delete(k))}catch{}
+    if(clipUrls[k]){try{URL.revokeObjectURL(clipUrls[k])}catch{}delete clipUrls[k]}
+    delete localClips[k];
+  }else if(clips[k]&&cloud.db){
+    try{
+      const id=clips[k].asset;
+      await cloud.db.doc('clips/'+k).delete();
+      delete clips[k];
+      if(id&&cloud.assets)await cloud.assets.delete(id).catch(()=>{});
+    }catch{notice(L('No se pudo quitar el video.','Не удалось удалить видео.'))}
+  }
+  render();
+}
+function viewClip(key){
+  const card=cards.find(c=>c.key===key), c=card&&clipFor(key), src=c&&clipSrc(c);
+  if(!src)return;
+  show(`<div class="row between">${title(safe(wordOf(card)))}${closeBtn()}</div>
+  <video class="preview" src="${src}" controls playsinline></video>
+  <p>${L('Véanlo juntos: pausa, señala el objeto real y repite la palabra.','Смотрите вместе: поставьте паузу, покажите настоящий предмет и повторите слово.')}</p>
+  ${button('close',L('Listo','Готово'),'primary wide')}`);
+}
+async function copyText(box,btn){
+  try{await navigator.clipboard.writeText(box.value);btn.textContent=L('Copiado','Скопировано')}
+  catch{box.select();btn.textContent=L('Copia el texto seleccionado','Скопируйте выделенный текст')}
+}
+
+// ---------- Guided video call ----------
+const noteText=lang=>callNote[lang].replace('{words}',topicCards().map(c=>wordOf(c,lang)).join(', '));
+function callPrep(){
+  const note=call?.note||(ui==='ru'?'es':'ru');
+  call={step:-1,turns:0,note};
+  const checks=[
+    ['Las mismas tres tarjetas o juguetes en las dos casas.','Одинаковые три карточки или игрушки в обоих домах.'],
+    ['Un adulto sentado junto al niño, que señale y repita.','Взрослый сидит рядом с малышом, показывает и повторяет.'],
+    ['Su teléfono fijo, a la altura de sus ojos y con luz de frente.','Телефон стоит неподвижно на уровне его глаз, свет падает на лицо.'],
+    ['Sugerencia: de 5 a 10 minutos, o menos si pierde interés.','Совет: 5–10 минут или меньше, если интерес пропал.'],
+    ['Abre esta guía en otra pantalla o tenla a la vista antes de llamar.','Откройте эту подсказку на другом экране или посмотрите её до звонка.']];
+  show(`<div class="row between"><p class="eyebrow">${icon('video')}${L('Videollamada','Видеозвонок')}</p>${closeBtn()}</div>
+  ${title(L('Preparar la llamada','Подготовка к звонку'))}
+  <label class="field">${L('Palabras de hoy','Слова дня')}<select id="callTopic">${topics.map((t,i)=>`<option value="${i}" ${i===topic?'selected':''}>${label(t)}</option>`).join('')}</select></label>
+  <div class="samples">${topicCards().map(c=>`<span class="sample">${art(c.key)}<span lang="${voice}">${safe(wordOf(c))}</span></span>`).join('')}</div>
+  <div class="row between"><b>${L('Hablaré en','Я буду говорить на')}</b>${languageSelect(true)}</div>
+  <ul class="checks">${checks.map(t=>`<li>${icon('check')}<span>${L(...t)}</span></li>`).join('')}</ul>
+  <p class="soft">${L('Mensaje para el adulto que estará con él:','Сообщение для взрослого, который будет рядом:')}</p>
+  <div class="row">${[['ru','Русский'],['es','Español']].map(([l,n])=>button('call:note:'+l,n,'',`aria-pressed="${note===l}"`)).join('')}</div>
+  <textarea id="callNote" rows="7" readonly lang="${note}">${safe(noteText(note))}</textarea>
+  ${button('call:copy',icon('copy')+L('Copiar mensaje','Скопировать сообщение'))}
+  ${button('call:go',L('Empezar la guía','Начать')+icon('arrow-right'),'primary wide')}`);
+}
+function callStep(){
+  const st=callSteps[call.step], deck=topicCards(), ws=deck.map(c=>wordOf(c));
+  const fill=t=>safe(t).replace(/\{(\d)(a?)\}/g,(_,i,a)=>`<b>${a&&voice==='es'?articles[deck[i].key]+' ':''}${safe(ws[i])}</b>`);
+  const n=/\{(\d)a?\}/.exec(st[1])?.[1], card=n!==undefined?deck[n]:null;
+  const say=voice==='ru'?st[6]:st[5];
+  show(`<div class="callWrap">
+  <div class="row between gameTop">${button('call:end',icon('circle-stop')+L('Terminar','Закончить'),'stop')}
+  <span class="dots" aria-hidden="true">${callSteps.map((_,i)=>`<i class="${i===call.step?'here':''}"></i>`).join('')}</span>
+  <span class="clock" id="callClock" aria-label="${L('Tiempo','Время')}">${clockText()}</span></div>
+  <div class="callBody ${card?'':'noPic'}">${card?`<div class="callPic">${pic(card.key)}</div>`:''}
+  <div><p class="eyebrow">${icon(st[0])}${L('Paso','Шаг')} ${call.step+1} / ${callSteps.length}</p>
+  ${title(fill(L(st[1],st[2])))}
+  <p class="callText">${fill(L(st[3],st[4]))}</p>
+  ${say?`<p class="quote" lang="${voice}">${fill(say)}</p>`:''}</div></div>
+  <div class="callTools">${button('call:wait',icon('clock')+L('Esperar 5 s','Подождать 5 с'),'',`id="callWait"`)}
+  ${button('call:turn',icon('plus')+L('Su turno','Его ход')+` · <span id="turns">${call.turns}</span>`)}</div>
+  <p class="soft" id="callHint">${L('Cuenta como turno una mirada, un gesto, un sonido o una palabra.','Ходом считается взгляд, жест, звук или слово.')}</p>
+  <div class="controls row">${call.step>0?button('call:back',L('Atrás','Назад'),'text'):''}
+  ${button('call:next',(call.step===callSteps.length-1?L('Terminar','Завершить'):L('Siguiente','Дальше'))+icon('arrow-right'),'primary')}</div></div>`,'game');
+  if(card)animate(card.key);
+}
+function clockText(){
+  const s=call?.start?Math.floor((Date.now()-call.start)/1000):0;
+  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function tickCall(){
+  if(!call||!$('callClock'))return;
+  $('callClock').textContent=clockText();
+  if(Date.now()-call.start>=600000&&$('callHint'))$('callHint').textContent=L('Ya van 10 minutos: buen momento para despedirse.','Прошло 10 минут — хорошее время попрощаться.');
+}
+function callEnd(){
+  clearInterval(callTick);
+  const mins=Math.max(1,Math.round((Date.now()-(call.start||Date.now()))/60000)), turns=call.turns;
+  call=null;
+  show(`<div class="end">${icon('heart')}${title(L('Buena llamada','Хороший звонок'))}
+  <p>${L(`${mins} min · ${turns} turnos de él`,`${mins} мин · ходов малыша: ${turns}`)}</p>
+  <p class="soft">${L('Usen las mismas palabras en las próximas llamadas y busquen los objetos reales durante el día.','Используйте те же слова в следующих звонках и ищите настоящие предметы в течение дня.')}</p>
+  ${button('close',L('Listo','Готово'),'primary wide')}</div>`,'game');
+}
+function callAction(arg,other,el){
+  if(arg==='prep')return callPrep();
+  if(!call)return;
+  switch(arg){
+    case 'note':
+      call.note=other==='es'?'es':'ru';
+      $('callNote').value=noteText(call.note);$('callNote').lang=call.note;
+      modal.querySelectorAll('[data-action^="call:note"]').forEach(b=>b.setAttribute('aria-pressed',b===el));
+      break;
+    case 'copy':copyText($('callNote'),el);break;
+    case 'go':call.step=0;call.turns=0;call.start=Date.now();clearInterval(callTick);callTick=setInterval(tickCall,1000);callStep();break;
+    case 'next':if(call.step>=callSteps.length-1)callEnd();else{call.step++;callStep()}break;
+    case 'back':if(call.step>0){call.step--;callStep()}break;
+    case 'turn':call.turns++;$('turns').textContent=call.turns;break;
+    case 'end':callEnd();break;
+    case 'wait':{
+      let secs=5;el.disabled=true;el.textContent=secs+' s';
+      const t=setInterval(()=>{
+        secs--;
+        if(!el.isConnected)return clearInterval(t);
+        if(secs>0)el.textContent=secs+' s';
+        else{clearInterval(t);el.disabled=false;el.innerHTML=icon('clock')+L('Esperar 5 s','Подождать 5 с')}
+      },1000);
+      break;
+    }
+  }
+}
 
 function refresh(action){
   render();
@@ -338,7 +641,7 @@ function playAction(act,arg,el){
   }
   if(Date.now()>=s.until||act==='finish')return finish();
   switch(act){
-    case 'repeat': if(!s.muted)listen(s.card.key); break;
+    case 'repeat': if(!s.muted)listen(s.card.key,true); break;
     case 'choose': choose(arg,el); break;
     case 'look': case 'hide': stopVoice();s.reveal=act==='look';board();break;
     case 'mute':
@@ -404,12 +707,11 @@ document.addEventListener('click',async event=>{
       break;
     }
     case 'summary':summary();break;
-    case 'copy':{
-      const txt=$('summary');
-      try{await navigator.clipboard.writeText(txt.value);el.textContent=L('Copiado','Скопировано')}
-      catch{txt.select();el.textContent=L('Copia el texto seleccionado','Скопируйте выделенный текст')}
-      break;
-    }
+    case 'copy':copyText($('summary'),el);break;
+    case 'call':callAction(arg,other,el);break;
+    case 'clipview':viewClip(arg);break;
+    case 'clipdel':deleteClip(arg,el);break;
+    case 'clipsave':saveClip(el);break;
     case 'reset':show(`${title(L('¿Borrar el diario y las observaciones?','Удалить дневник и наблюдения?'))}<p>${L('También se borran el plan y los conteos de este navegador. Esta acción es irreversible.','Также удалятся план и счётчики из этого браузера. Действие необратимо.')}</p><div class="row">${button('close',L('Cancelar','Отмена'))}${button('erase',L('Sí, borrar','Удалить'),'primary')}</div>`);break;
     case 'erase':{
       try{for(const k of ['pp-data','pp-pend'])localStorage.removeItem(k);data={};query='';current=0}
@@ -420,13 +722,15 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;
-  if(el.id==='together')modal.querySelector('[data-action="start"]').disabled=!el.checked;
+  if(el.matches?.('input[type=file][data-clip]'))pickClip(el);
+  if(el.id==='callTopic'){topic=+el.value;callPrep();$('callTopic')?.focus()}
   if(el.id==='topic'){stopVoice();topic=+el.value;setup();$('topic').focus()}
   if(el.id==='voice'||el.id==='gameVoice'){
     stopVoice();voice=el.value;save('sp',voice);
     if(modal.open){
-      document.querySelector('main #voice').value=voice;
-      setup();modal.querySelector('#gameVoice').focus();
+      const m=document.querySelector('main #voice');if(m)m.value=voice;
+      if(call)callPrep();else setup();
+      modal.querySelector('#gameVoice')?.focus();
     }else{render();$('voice').focus({preventScroll:true})}
   }
 });
@@ -455,4 +759,5 @@ window.addEventListener('pagehide',leave);
 window.addEventListener('pageshow',()=>{if(session&&Date.now()>=session.until)finish()});
 window.addEventListener('hashchange',go);
 go();
+connect();
 

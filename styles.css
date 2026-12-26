@@ -233,3 +233,167 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--green);flex:none}
  .feedback,.controls{grid-column:2}.controls button,.repeat{font-size:16px;min-height:44px;padding:6px 10px}
  .feedback p{font-size:18px}.tile{padding:7px}
 }
+
+/* Pictures move once when their word is heard. The square keeps effects on the drawing. */
+.pic{position:relative;display:grid;place-items:center;container-type:size;width:100%;height:100%;min-height:0}
+.sq{position:relative;display:block;width:100%;height:100%;width:min(100cqw,100cqh);height:min(100cqw,100cqh);isolation:isolate}
+.sq>img{position:absolute;inset:0;width:100%;height:100%;max-height:none;flex:none}
+.tile .pic{flex:1;height:0;max-height:48dvh}
+.tile .sq>img{height:100%;max-height:none}
+.samples .pic{height:70px}
+.samples .sq>img{height:100%;width:100%}
+.feature .pic{width:25%;height:180px;flex:none}
+.feature .sq>img{width:100%;max-height:none}
+.tile{animation:tileIn .35s cubic-bezier(.2,.9,.3,1.15) both}
+.pair .tile+.tile{animation-delay:.08s}
+@keyframes tileIn{from{opacity:0;transform:scale(.9)}}
+.play.m-hop img{animation:hop .9s ease-in-out 2}
+@keyframes hop{0%,100%{transform:none}30%{transform:translateY(-14%) scale(.97,1.03)}55%{transform:scale(1.04,.95)}72%{transform:translateY(-4%)}}
+.play.m-breathe img{animation:breathe 1.5s ease-in-out 2}
+@keyframes breathe{50%{transform:scale(1.03,1.06)}}
+.play.m-drive img{animation:drive 2.1s cubic-bezier(.25,.7,.35,1)}
+@keyframes drive{0%{transform:translateX(-48%)}35%{transform:translateX(-20%) translateY(-2%)}45%{transform:translateX(-14%)}72%{transform:translateX(3%)}86%{transform:translateX(-1%) rotate(-1.5deg)}100%{transform:none}}
+.play.m-chug{animation:slide 2.4s cubic-bezier(.2,.7,.3,1)}
+.play.m-chug img{animation:jig .3s linear 8}
+@keyframes slide{from{transform:translateX(-42%)}}
+@keyframes jig{50%{transform:translateY(-2.5%)}}
+.play.m-pop img{animation:pop 1s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.82)}60%{transform:scale(1.07)}100%{transform:none}}
+.play.m-bounce img{animation:bounce .9s ease-in-out 2}
+@keyframes bounce{40%{transform:translateY(-9%)}62%{transform:scale(1.04,.96)}}
+.play.m-tilt img{transform-origin:50% 90%;animation:tilt 2s ease-in-out}
+@keyframes tilt{30%,62%{transform:rotate(-13deg) translateX(-3%)}}
+.play.m-rise img{animation:rise 2.2s cubic-bezier(.2,.8,.3,1)}
+@keyframes rise{0%{transform:translateY(38%) scale(.88);opacity:.25}100%{transform:none;opacity:1}}
+.play.m-boop img{animation:boop .55s ease-in-out 3}
+@keyframes boop{50%{transform:scale(1.09)}}
+.play.m-flip img{animation:flip 1.5s ease-in-out}
+@keyframes flip{30%{transform:perspective(600px) rotateY(-30deg)}62%{transform:perspective(600px) rotateY(12deg)}}
+.play.m-wobble img{transform-origin:50% 92%;animation:wobble 1.5s ease-in-out}
+@keyframes wobble{15%{transform:rotate(-8deg)}35%{transform:rotate(7deg)}55%{transform:rotate(-4deg)}75%{transform:rotate(2deg)}}
+.play.m-settle img{animation:settle 1.1s cubic-bezier(.3,1.5,.5,1)}
+@keyframes settle{0%{transform:translateY(-14%)}}
+.play.m-rock img{transform-origin:50% 96%;animation:rock 1.1s ease-in-out 2}
+@keyframes rock{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.play.m-sway img{transform-origin:50% 92%;animation:sway 2.4s ease-in-out}
+@keyframes sway{25%{transform:rotate(-2.5deg)}75%{transform:rotate(2.5deg)}}
+.play.m-knock img{animation:knock .8s ease-in-out 2}
+@keyframes knock{10%,30%{transform:translateX(-2.5%)}20%,40%{transform:translateX(2.5%)}50%{transform:none}}
+.play.m-stir img{transform-origin:80% 20%;animation:stir 1s ease-in-out 2}
+@keyframes stir{25%{transform:rotate(-12deg)}75%{transform:rotate(10deg)}}
+.play.m-drift img{animation:drift 2.6s ease-in-out}
+@keyframes drift{0%{transform:translateX(-22%)}55%{transform:translateX(5%)}}
+.play.m-squeeze img{animation:squeeze .8s ease-in-out 2}
+@keyframes squeeze{50%{transform:scale(.88,1.08)}}
+.play.m-open img{transform-origin:50% 100%;animation:opening 1.3s cubic-bezier(.3,1.4,.5,1)}
+@keyframes opening{0%{transform:scaleX(.3)}}
+.play.m-nod img{transform-origin:50% 90%;animation:nod .8s ease-in-out 3}
+@keyframes nod{50%{transform:rotate(7deg) translateY(2%)}}
+.play.m-jiggle img{transform-origin:50% 100%;animation:jiggle .9s ease-in-out 2}
+@keyframes jiggle{25%{transform:scale(1.06,.94)}50%{transform:scale(.97,1.03)}75%{transform:scale(1.02,.98)}}
+.play.m-draw img{animation:draw 2.2s ease-in-out}
+@keyframes draw{20%{transform:translate(-8%,6%) rotate(-6deg)}50%{transform:translate(6%,-2%) rotate(3deg)}80%{transform:translate(-2%,4%)}}
+.play.m-still img{animation:still 2.4s linear}
+@keyframes still{to{transform:none}}
+.fx{position:absolute;inset:0;pointer-events:none;opacity:0;overflow:hidden}
+.play .fx{opacity:1}
+.fx i{position:absolute;display:block;opacity:0}
+.drops i{left:30%;top:62%;width:4.4%;height:7%;background:#1f6fb5;box-shadow:inset 3px 3px 0 #ffffff99,0 0 0 2px #ffffffcc;border-radius:50% 50% 50% 50%/62% 62% 38% 38%}
+.drops i:nth-child(2){left:38%}.drops i:nth-child(3){left:23%}
+.play .drops i{animation:fall .8s ease-in 3}
+.play .drops i:nth-child(2){animation-delay:.27s}.play .drops i:nth-child(3){animation-delay:.54s}
+@keyframes fall{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translateY(440%)}}
+.puffs i{left:12%;top:20%;width:11%;height:11%;border-radius:50%;background:#eef2f5;box-shadow:inset 0 0 0 3px #c9d3db}
+.play .puffs i{animation:puff 1s ease-out 2}
+.play .puffs i:nth-child(2){animation-delay:.33s}.play .puffs i:nth-child(3){animation-delay:.66s}
+@keyframes puff{0%{opacity:0;transform:scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(-30%,-160%) scale(1.5)}}
+.steam i{top:22%;left:40%;width:6%;height:18%;border-radius:50%;border-left:max(3px,1.4cqmin) solid #9fb4c6}
+.steam i:nth-child(2){left:54%}.steam i:nth-child(3){left:68%}
+.play .steam i{animation:steam 1.2s ease-out 2}
+.play .steam i:nth-child(2){animation-delay:.4s}.play .steam i:nth-child(3){animation-delay:.8s}
+@keyframes steam{0%{opacity:0;transform:none}30%{opacity:1}100%{opacity:0;transform:translateY(-70%) scaleX(-1)}}
+.zzz i{left:62%;top:14%;font:900 clamp(14px,13cqmin,56px)/1 Nunito,sans-serif;color:#4a5f9e;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.zzz i::before{content:'z'}
+.zzz i:nth-child(2){font-size:clamp(12px,10cqmin,42px)}.zzz i:nth-child(3){font-size:clamp(10px,8cqmin,32px)}
+.play .zzz i{animation:zzz 1.2s ease-out 2}
+.play .zzz i:nth-child(2){animation-delay:.4s}.play .zzz i:nth-child(3){animation-delay:.8s}
+@keyframes zzz{0%{opacity:0;transform:none}30%{opacity:1}100%{opacity:0;transform:translate(60%,-180%)}}
+.glint i{top:8%;bottom:26%;left:12%;width:18%;background:linear-gradient(100deg,#fff0,#fffffff2 45%,#fffde0 55%,#fff0);transform:skewX(-18deg);mix-blend-mode:screen}
+.play .glint i{animation:glint 1.2s ease-in-out 2}
+@keyframes glint{0%{opacity:0;transform:skewX(-18deg)}20%{opacity:1}100%{opacity:0;transform:translateX(360%) skewX(-18deg)}}
+.fx.glow{z-index:-1;overflow:visible}
+.glow i{inset:-6%;border-radius:50%;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),#ffd75cb0 0,#ffd75c00 58%)}
+.pic[data-k=lamp]{--gy:30%}
+.play .glow i{animation:glow 1.2s ease-in-out 2}
+@keyframes glow{50%{opacity:1;transform:scale(1.08)}}
+.flakes i{top:-8%;width:3.2%;height:3.2%;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #8fb5d699}
+.flakes i:nth-child(1){left:12%}.flakes i:nth-child(2){left:26%}.flakes i:nth-child(3){left:40%}.flakes i:nth-child(4){left:54%}.flakes i:nth-child(5){left:68%}.flakes i:nth-child(6){left:82%}.flakes i:nth-child(7){left:47%}
+.play .flakes i{animation:flake 2.3s linear}
+.play .flakes i:nth-child(2n){animation-delay:.35s}.play .flakes i:nth-child(3n){animation-delay:.7s}
+@keyframes flake{0%{opacity:0;transform:none}10%{opacity:1}50%{transform:translate(8%,1100%)}100%{opacity:0;transform:translate(-6%,2300%)}}
+.rain i{top:30%;width:2.2%;height:8%;border-radius:2px;background:#3f8fd1}
+.rain i:nth-child(1){left:16%}.rain i:nth-child(2){left:30%}.rain i:nth-child(3){left:44%}.rain i:nth-child(4){left:58%}.rain i:nth-child(5){left:72%}.rain i:nth-child(6){left:86%}
+.play .rain i{animation:rainfall .7s linear 3}
+.play .rain i:nth-child(2n){animation-delay:.23s}.play .rain i:nth-child(3n){animation-delay:.46s}
+@keyframes rainfall{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translateY(600%)}}
+.line i{left:20%;top:94%;height:2.4%;width:42%;border-radius:4px;background:#b8185f;transform-origin:left;transform:scaleX(0)}
+.play .line i{opacity:1;animation:line 2.2s ease-in-out forwards}
+@keyframes line{20%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.clip{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:20px;background:#fffdf6;z-index:2}
+.clipHidden{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* Guided video call */
+.call{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;background:var(--sky);border-radius:32px;padding:28px clamp(22px,4vw,44px)}
+.call h2{margin:12px 0 6px}
+.call p{color:#3f5a64}
+.call .primary{margin-top:18px}
+.callPics{display:flex;padding-right:8px}
+.callPics img{width:clamp(76px,10vw,120px);aspect-ratio:1;background:#fffdf6;border-radius:22px;padding:8px;box-shadow:0 2px 10px #24404a26}
+.callPics img+img{margin-left:-16px}
+.callPics img:first-child{transform:rotate(-6deg)}.callPics img:last-child{transform:rotate(6deg)}
+.checks{list-style:none;padding:0;display:grid;gap:8px}
+.checks li{display:flex;gap:10px;align-items:flex-start;line-height:1.35}
+.checks .icon{color:var(--green);margin-top:2px}
+.sample{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--cream);border-radius:18px;padding:8px 2px 10px;font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.sample img{height:60px;width:90%}
+#callNote{font-size:15px;line-height:1.45;resize:vertical}
+.sheet [aria-pressed=true]{background:var(--green);color:#fff}
+.callWrap{width:min(100%,940px);min-height:100dvh;margin:auto;padding:max(16px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:14px;text-align:left}
+.callBody{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:28px;align-items:center}
+.callBody.noPic{grid-template-columns:minmax(0,1fr);max-width:720px}
+.callPic{height:min(40dvh,320px)}
+.callBody h2{font-size:clamp(30px,4.4vw,46px);margin:8px 0 10px}
+.callText{font-size:clamp(18px,2.2vw,22px);color:var(--ink);max-width:46ch}
+.callWrap .quote{font-size:clamp(20px,2.6vw,26px);font-weight:800;color:var(--green);background:var(--mint);border-radius:18px;padding:14px 18px;margin-top:16px}
+.callTools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.callTools button{min-height:56px;font-size:18px;background:#e6eddf;color:var(--green)}
+.callWrap>.soft{text-align:center;margin-inline:auto}
+.clock{font-weight:850;color:var(--green);font-variant-numeric:tabular-nums;min-width:56px;text-align:right}
+
+/* Family videos */
+.tips ol{padding-left:22px;display:grid;gap:6px;margin-top:12px}
+.clipRow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.clipRow:first-of-type{margin-top:8px}
+.clipRow img{width:64px;height:64px}
+.clipRow small{display:block;color:var(--muted);font-size:14px;font-weight:650;margin-top:3px}
+.clipRow .row{gap:6px;justify-content:flex-end;flex-wrap:nowrap}
+.clipRow .small{min-height:44px;padding-inline:12px}
+.pick{position:relative;display:inline-flex;align-items:center;gap:8px;background:var(--green);color:#fff;border-radius:18px;min-height:48px;padding:11px 16px;font-weight:800;cursor:pointer;line-height:1.2;white-space:nowrap}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;padding:0;border:0;cursor:pointer}
+.pick:focus-within{outline:3px solid #935418;outline-offset:3px}
+video.preview{display:block;width:100%;max-height:50dvh;border-radius:18px;background:#1c332f}
+@media(max-width:650px){
+ .samples .pic{height:54px}
+ .feature .pic{width:106px;height:92px}
+ .call{grid-template-columns:1fr;border-radius:24px;padding:20px;gap:12px}
+ .callPics{order:-1}
+ .callBody{grid-template-columns:1fr;gap:10px;text-align:center}
+ .callPic{height:26dvh}
+ .callText{margin-inline:auto}
+ .callBody .eyebrow{justify-content:center}
+ .clipRow{grid-template-columns:52px minmax(0,1fr) auto;gap:10px}
+ .clipRow img{width:52px;height:52px}
+ .clipRow.has .row{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+ .pick{padding:10px 12px;font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

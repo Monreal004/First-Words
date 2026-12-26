@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600"><defs>
+<radialGradient id="sky" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#cfe7fa"/><stop offset=".7" stop-color="#dcefff" stop-opacity=".7"/><stop offset="1" stop-color="#e8f4ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#f3f8fd"/><stop offset="1" stop-color="#cfe1f2"/></linearGradient>
+</defs>
+<circle cx="300" cy="305" r="285" fill="url(#sky)"/>
+<g transform="translate(300 318) scale(1.16) translate(-300 -318)"><path d="M150 415 C88 415 70 338 128 318 C112 252 186 214 236 246 C252 176 352 158 382 226 C428 192 498 226 490 290 C546 300 548 398 478 415 Z" fill="url(#c)" stroke="#3b3a4a" stroke-width="9" stroke-linejoin="round"/>
+<path d="M162 378 C205 396 262 396 300 382" fill="none" stroke="#bdd5ea" stroke-width="13" stroke-linecap="round"/>
+<path d="M330 392 C370 400 420 398 452 386" fill="none" stroke="#bdd5ea" stroke-width="13" stroke-linecap="round"/>
+<path d="M250 262 C262 236 290 222 318 226" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+</g></svg>

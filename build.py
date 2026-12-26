@@ -19,10 +19,10 @@ css = read("styles.css").replace("font/nunito.woff", as_url(root/"font/nunito.wo
 html = html.replace('<link rel="stylesheet" href="styles.css">', '<style>'+css+'</style>')
 html = html.replace("script-src 'self'", "script-src 'unsafe-inline'")
 assets = {}
+types = {".webp":"image/webp",".svg":"image/svg+xml",".mp3":"audio/mpeg"}
 for group in ["es","ru","art"]:
-    is_image = group=="art"
-    assets[group] = {p.stem:as_url(p,"image/webp" if is_image else "audio/mpeg")
-                     for p in sorted((root/"media"/group).glob("*.webp" if is_image else "*.mp3"))}
+    files = sorted(p for p in (root/"media"/group).iterdir() if p.suffix in types)
+    assets[group] = {p.stem:as_url(p,types[p.suffix]) for p in files}
 assert len(assets["es"])==30 and assets["es"].keys()==assets["ru"].keys() <= assets["art"].keys()
 js = "\n".join(read(name) for name in ["icons.js","content.js","sources.js","app.js"])
 start=js.index("const asset = ")

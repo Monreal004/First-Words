@@ -36,13 +36,12 @@ assert.equal(run('topics.every(t=>new Set(t[2].split(" ")).size===3)'),true);
 assert.equal(run('recordings.every(([k,w])=>cards.some(c=>c.key===k&&c.ru===w))'),true);
 for(const key of words)for(const group of ['es','ru','art']){
  const url=run("asset('"+group+"','"+key+"')");
- if(bundle)assert.ok(url.startsWith('data:')&&url.length>5000);
+ if(bundle)assert.ok(url.startsWith('data:')&&url.length>1500);
  else assert.ok(existsSync(new URL(url,root)));
 }
 const play=mode=>{
  click('mode:'+mode);
- assert.ok(action('start').disabled);
- const check=el('#together');check.checked=true;change(check);
+ assert.equal(document.querySelector('#together'),null);
  assert.ok(!action('start').disabled);click('start');
  assert.equal(clock.size,1);assert.ok(clock.has(120000));
 };
@@ -69,6 +68,7 @@ for(const language of ['es','ru']){
        }
        click('choose:'+key);
        assert.equal(srcs.at(-1),run("asset(voice,session.card.key)"));
+       assert.ok(modal.querySelector('.pic[data-k="'+key+'"].play'),'picture moves with its word');
        click('next');
      }
      assert.equal(clock.size,0);back();
@@ -90,4 +90,28 @@ change(el('#newWord'),'submit');
 assert.equal(run('counts().join()'),'1,1');assert.equal(document.querySelector('#words strong b'),null);
 at('guia');click('check:dos:q');click('summary');assert.ok(el('#summary').value.includes('Не знаю'));click('close');
 click('reset');click('close');assert.equal(run('counts().join()'),'1,1');
-console.log('PASS', bundle?'offline':'source','72 sessions, 216 rounds, 90 media assets, timer, sound, diary, adult guide');
+// Guided video call: preparation, message for the other adult, six steps and the end.
+at('jugar');
+click('menu:es');
+click('call:prep');
+assert.ok(el('#callNote').value.includes(run("cards.find(c=>c.key===topicCards()[0].key).ru")));
+click('call:note:es');
+assert.ok(el('#callNote').value.includes('Videollamada corta'));
+click('call:go');
+for(let i=0;i<6;i++){assert.ok(el('#callClock'));click('call:turn');click('call:next')}
+assert.ok(modal.textContent.includes('6'));
+click('close');assert.ok(!modal.open);
+// Spanish article in call phrases.
+run("topic=0;call={step:2,turns:0,start:Date.now()};voice='es';callStep()");
+assert.ok(modal.textContent.includes('el gato'));
+click('call:end');click('close');
+// Family videos: thirty rows, and a family word replaces the recorded one in text.
+at('videos');
+assert.equal(document.querySelectorAll('.clipRow').length,30);
+assert.equal(document.querySelectorAll('input[type=file][data-clip]').length,30);
+run("voice='es';localClips.car_es={k:'car_es',key:'car',lang:'es',word:'carro',blob:{},local:true}");
+assert.equal(run("wordOf(cards.find(c=>c.key==='car'))"),'carro');
+assert.equal(run("phraseOf(cards.find(c=>c.key==='car'))"),'El carro va.');
+assert.equal(run("wordOf(cards.find(c=>c.key==='car'),'ru')"),'машина');
+run("delete localClips.car_es");
+console.log('PASS', bundle?'offline':'source','72 sessions, 216 rounds, 90 media assets, motion, video call guide, family videos, timer, sound, diary, adult guide');

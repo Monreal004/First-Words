@@ -4,8 +4,11 @@ Aplicación familiar en español y ruso. Las actividades proponen mirar juntos, 
 
 ## Para empezar
 
-- **Antes de los 2 años**, lee «Cómo jugar» y aparta el dispositivo. Hay siete actividades presenciales y tres guiones para una videollamada familiar.
-- **Desde los 2 años**, si se decide usar pantalla, el adulto elige una de las tres actividades, el idioma y un tema. Puede escuchar las tres palabras antes de empezar. La confirmación de edad y acompañamiento es local. No se solicita la fecha de nacimiento.
+- **Sin pantalla**, «Cómo jugar» propone siete actividades presenciales. Son la base a cualquier edad.
+- **En pantalla, siempre juntos.** El adulto elige una de las tres actividades, el idioma y un tema, y puede escuchar las tres palabras antes de empezar. Ya no se pide confirmar la edad: la OMS no recomienda pantalla sedentaria antes de los 2 años y la AAP acepta, de 18 a 24 meses, contenido de calidad usado juntos. Cada sesión sigue limitada a tres turnos o dos minutos.
+- **Movimiento.** Cada dibujo se mueve una vez cuando suena su palabra: el perro salta, el carro avanza, cae la lluvia. No hay premios ni efectos ajenos a la palabra. Si el sistema pide reducir el movimiento, no se anima nada.
+- **Videos de casa.** La pestaña Videos permite grabar o elegir un video corto por palabra e idioma. Dentro de Claude se guarda en la app (MP4 o WebM, hasta 32 MB) y lo ve quien tenga acceso. Fuera de Claude, o en otros formatos, queda en ese navegador. Los juegos usan el video y la palabra de la familia («carro») en lugar de la grabación.
+- **Videollamada guiada.** Seis pasos con reloj, espera de 5 segundos y contador de turnos, más un mensaje en ruso o en español para el adulto que está con el niño. La última hoja del PDF de tarjetas trae los mismos pasos.
 - **Toca y escucha** reproduce la voz cuando se toca el dibujo. El adulto puede repetir el nombre, ampliarlo y esperar un gesto.
 - **¿Dónde está?** presenta dos dibujos y una palabra hablada. Tocar cualquiera permite oír su nombre. Se puede responder señalando y dejar que el adulto toque.
 - **Mira y recuerda** permite mirar la imagen, ocultarla y volver a identificarla entre dos opciones, con posibilidad de volver a verla. Es una actividad de reconocimiento, sin calificaciones.
@@ -20,7 +23,9 @@ Abre `index.html` con la carpeta completa o inicia un servidor local con `python
 
 El diario usa las claves originales `pp-data`, `pp-ui` y `pp-sp`. La continuidad depende de conservar el navegador, el perfil y el origen. Un HTML descargado en otra ubicación puede tener almacenamiento separado. Las notas no se sincronizan ni se cifran. No compartas un dispositivo desbloqueado con datos sensibles ni subas registros personales al repositorio. El botón «Ver resumen» permite revisar el texto antes de copiarlo. El borrado local elimina también la antigua cola de sincronización del navegador.
 
-Con Node 20+ y LinkeDOM instalado para desarrollo, ejecuta `node tests/check.mjs` y `node tests/check.mjs ../First-Words.html`. Las pruebas usan un diario ficticio y simulan el árbol del documento, el reloj y el reproductor. Cubren los 12 temas, 3 juegos y 2 idiomas, así como silencio, cierre, registro manual y resumen. No simulan el motor de diseño, los permisos de archivos o el audio de un dispositivo real.
+Las tarjetas para imprimir salen de `python3 tools/tarjetas.py ../First-Words-Tarjetas.pdf` (necesita reportlab, fonttools y cairosvg). Imprime dos juegos, uno para cada casa.
+
+Con Node 20+ y LinkeDOM instalado para desarrollo, ejecuta `node tests/check.mjs` y `node tests/check.mjs ../First-Words.html`. Las pruebas usan un diario ficticio y simulan el árbol del documento, el reloj y el reproductor. Cubren los 12 temas, 3 juegos y 2 idiomas, así como silencio, cierre, registro manual, resumen, movimiento, videollamada guiada y palabras de los videos de casa. No simulan el motor de diseño, los permisos de archivos o el audio de un dispositivo real.
 
 Al validar en un teléfono o tableta, abre el archivo en el navegador, desactiva la conexión y prueba ambas voces a volumen bajo. Comprueba que las imágenes no se corten al girar el equipo y que una sesión inactiva se cierre al cabo de dos minutos. El volumen efectivo depende del dispositivo.
 
@@ -30,4 +35,4 @@ La [revisión de evidencia](EVIDENCIA.md) distingue recomendaciones, estudios ob
 
 ## Autoría de los recursos
 
-Consulta [créditos y licencias](RECURSOS.md). Se usan ilustraciones existentes de Art4Apps y grabaciones humanas de Smart4Kids y Wikimedia Commons. No hay síntesis de voz, generación de imágenes, cámara, micrófono, publicidad ni marcadores de rendimiento infantil.
+Consulta [créditos y licencias](RECURSOS.md). Se usan ilustraciones existentes de Art4Apps, cuatro dibujos propios (leche, lluvia, nieve y nube) y grabaciones humanas de Smart4Kids y Wikimedia Commons. No hay síntesis de voz, generación de imágenes, acceso directo a cámara o micrófono, publicidad ni marcadores de rendimiento infantil. Los videos de casa entran por el selector de archivos del teléfono.

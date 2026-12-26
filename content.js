@@ -67,7 +67,7 @@ const checks=[
 // Original identifiers keep the existing diary and plan valid.
 const cards = [
   // File stem, diary ID, word in each language, sample expansion.
-  ['dog','sobaka','perro','собака','El perro mira.','Собака смотрит.'],
+  ['dog','sobaka','perro','собака','El perro salta.','Собака прыгает.'],
   ['cat','koshka','gato','кошка','El gato descansa.','Кошка лежит.'],
   ['car','mashina','coche','машина','El coche va.','Машина едет.'],
   ['train','poezd','tren','поезд','El tren pasa.','Поезд едет.'],
@@ -90,14 +90,19 @@ const cards = [
   ['window','window','ventana','окно','Mira la ventana.','Вот окно.'],
   ['snow','snow','nieve','снег','Cae nieve.','Снег идёт.'],
   ['rain','rain','lluvia','дождь','Cae la lluvia.','Дождь идёт.'],
-  ['cloud','cloud','nube','облако','Nube azul.','Голубое облако.'],
+  ['cloud','cloud','nube','облако','La nube pasa.','Облако плывёт.'],
   ['lemon','lemon','limón','лимон','Limón amarillo.','Жёлтый лимон.'],
   ['umbrella','umbrella','paraguas','зонт','Abre el paraguas.','Открой зонт.'],
   ['lamp','lamp','lámpara','лампа','La lámpara brilla.','Лампа светит.'],
   ['head','head','cabeza','голова','Mi cabeza.','Моя голова.'],
   ['cake','cake','pastel','торт','¡Un pastel grande!','Большой торт!'],
-  ['pencil','pencil','lápiz','карандаш','Lápiz rosa.','Розовый карандаш.']
+  ['pencil','pencil','lápiz','карандаш','El lápiz pinta.','Карандаш рисует.']
 ].map(([key,id,es,ru,ex,rx])=>({key,id,es,ru,phrase:{es:ex,ru:rx}}));
+
+// Each picture moves once when its word is heard: the motion matches the word or its phrase.
+const motions = {dog:'hop',cat:'breathe',car:'drive',train:'chug',house:'pop',apple:'bounce',water:'still',milk:'tilt',sun:'rise',nose:'boop',book:'flip',bread:'bounce',cheese:'wobble',table:'settle',chair:'rock',bed:'sway',door:'knock',egg:'wobble',spoon:'stir',soup:'still',window:'still',snow:'still',rain:'still',cloud:'drift',lemon:'squeeze',umbrella:'open',lamp:'still',head:'nod',cake:'jiggle',pencil:'draw'};
+const effects = {water:'drops',train:'puffs',soup:'steam',bed:'zzz',window:'glint',lamp:'glow',sun:'glow',snow:'flakes',rain:'rain',pencil:'line'};
+for(const c of cards){c.motion=motions[c.key]||'pop';c.fx=effects[c.key]||''}
 
 for(const c of cards) {
   if(!W.some(w=>w.id===c.id)) W.push({...c,pes:[c.phrase.es],pru:[c.phrase.ru]});
@@ -131,3 +136,39 @@ const ideas = [
  ['nose','Al lavarse, señalen y nombren juntos las partes del cuerpo.','Во время умывания вместе показывайте и называйте части тела.'],
  ['book','Deja que elija la página y sigue lo que señale con el dedo.','Пусть малыш выберет страницу. Называйте то, что он показывает.']
 ];
+
+/* Spanish article for each card, used in phrases such as «¿Dónde está el gato?». */
+const articles = {dog:'el',cat:'el',car:'el',train:'el',house:'la',apple:'la',water:'el',milk:'la',sun:'el',nose:'la',book:'el',bread:'el',cheese:'el',table:'la',chair:'la',bed:'la',door:'la',egg:'el',spoon:'la',soup:'la',window:'la',snow:'la',rain:'la',cloud:'la',lemon:'el',umbrella:'el',lamp:'la',head:'la',cake:'el',pencil:'el'};
+/* Guided video call. {0} {1} {2} are the three words of the chosen topic in the caller's language; {0a} adds the Spanish article. */
+const callSteps = [
+  ['hand','Hola y ¡cucú!','Привет и ку-ку!',
+   'Saluda por su nombre. Tápate la cara, espera a que te busque y aparece despacio.',
+   'Поздоровайтесь, назовите малыша по имени. Закройте лицо, подождите, пока он вас ищет, и медленно появитесь.',
+   '¿Dónde estoy? … ¡Cucú! ¡Aquí estoy!','Где я? … Ку-ку! Я здесь!'],
+  ['eye','Muestra: {0}','Покажите: {0}',
+   'Acerca la tarjeta o el juguete a la cámara. Di la palabra dos veces, despacio, y espera. Si mira, señala o hace un sonido, es su turno: respóndele.',
+   'Поднесите карточку или игрушку к камере. Скажите слово два раза, медленно, и подождите. Если малыш смотрит, показывает или издаёт звук — это его ход, ответьте ему.',
+   '¡{0}! Mira: {0a}.','{0}! Смотри: {0}.'],
+  ['pointer','¿Dónde está {1a}?','Где {1}?',
+   'El adulto de allá pone dos tarjetas frente a él. Pregunta una vez y espera. Si señala cualquiera, nómbrala con alegría.',
+   'Взрослый рядом кладёт перед малышом две карточки. Спросите один раз и подождите. Если малыш покажет любую, радостно назовите её.',
+   '¿Dónde está {1a}? … ¡Sí, {1a}!','Где {1}? … Да, {1}!'],
+  ['blocks','Con el objeto real: {2}','С настоящим предметом: {2}',
+   'Cada casa con su {2} (o algo parecido). Haz que el tuyo se mueva o suene. Después imita lo que él haga con el suyo y añade una palabra.',
+   'В каждом доме свой предмет: {2} или похожий. Пусть ваш двигается или звучит. Потом повторите то, что малыш делает со своим, и добавьте одно слово.',
+   '¡{2}! Tu {2} y mi {2}.','{2}! У тебя {2}, и у меня {2}.'],
+  ['audio-lines','Canción con pausa','Песенка с паузой',
+   'Canten una canción que ya conozca, con gestos. Para antes de la última palabra y espera. Cualquier sonido cuenta: termínala tú.',
+   'Спойте знакомую песенку с движениями. Остановитесь перед последним словом и подождите. Любой звук засчитывается — допойте сами.',
+   '',''],
+  ['heart','Adiós','До свидания',
+   'Despídanse siempre igual. Repite las palabras de hoy y di cuándo vuelves a llamar.',
+   'Прощайтесь всегда одинаково. Повторите слова дня и скажите, когда позвоните снова.',
+   '¡Adiós, {0}! ¡Adiós, {1}! ¡Hasta pronto!','Пока, {0}! Пока, {1}! До скорого!']
+];
+/* Message for the adult next to the child. {words} is the list in the reader's language. */
+const callNote = {
+  es:'Videollamada corta hoy, de 5 a 10 minutos.\nTengan a mano: {words} (tarjetas o juguetes).\nSiéntate junto a él y pon el teléfono fijo, a la altura de sus ojos.\nCuando se diga una palabra, señala la tarjeta o el juguete y repítela.\nNo contestes por él: espera unos segundos.\nSi se cansa, nos despedimos. ¡Gracias!',
+  ru:'Сегодня короткий видеозвонок, 5–10 минут.\nПриготовьте: {words} (карточки или игрушки).\nСядьте рядом с малышом и поставьте телефон неподвижно, на уровне его глаз.\nКогда звучит слово, покажите на карточку или игрушку и повторите его.\nНе отвечайте за малыша — подождите несколько секунд.\nЕсли он устанет, прощаемся. Спасибо!'
+};
+
