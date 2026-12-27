@@ -64,7 +64,16 @@ self.addEventListener('fetch', e => {{
   e.respondWith(caches.open(CACHE).then(async c => {{
     const url = new URL(e.request.url); url.search = '';
     const hit = await c.match(url.href) || (e.request.mode === 'navigate' && await c.match('index.html'));
-    return hit || fetch(e.request);
+    if (!hit) return fetch(e.request);
+    // Safari asks for audio in byte ranges and needs a 206 answer.
+    const range = /^bytes=(\\d+)-(\\d*)$/.exec(e.request.headers.get('range') || '');
+    if (!range) return hit;
+    const body = await hit.arrayBuffer(), size = body.byteLength;
+    const from = +range[1], to = range[2] ? Math.min(+range[2], size - 1) : size - 1;
+    if (from > to) return new Response(null, {{status: 416, headers: {{'Content-Range': `bytes */${{size}}`}}}});
+    return new Response(body.slice(from, to + 1), {{status: 206, headers: {{
+      'Content-Type': hit.headers.get('Content-Type') || 'application/octet-stream', 'Accept-Ranges': 'bytes',
+      'Content-Length': String(to - from + 1), 'Content-Range': `bytes ${{from}}-${{to}}/${{size}}`}}}});
   }}));
 }});
 """
