@@ -153,7 +153,14 @@ el('#clipFind').value='';change(el('#clipFind'),'input');
 run("localClips.cow_foto={k:'cow_foto',key:'cow',kind:'photo',blob:{},local:true}");
 assert.ok(run("pic('cow')").includes('blob:foto')&&run("pic('cow')").includes('photo'));
 click('cf:mine');assert.equal(document.querySelectorAll('.clipRow').length,1);click('cf:all');
-run("delete localClips.cow_foto");assert.ok(!run("pic('cow')").includes('blob:'));
+run("delete localClips.cow_foto");
+// Family recordings of the sounds: one picker per sound card, played before the name.
+click('cf:snd');assert.equal(document.querySelectorAll('.clipRow').length,run('cards.filter(c=>c.snd).length'));
+assert.equal(document.querySelectorAll('input[type=file][data-sound]').length,run('cards.filter(c=>c.snd).length'));click('cf:all');
+run("localClips.cow_snd_es={k:'cow_snd_es',key:'cow',lang:'es',kind:'sound',blob:{},local:true};render()");
+assert.ok(document.querySelector('[data-action="sndplay:cow"]'));
+srcs.length=0;run("sayWithSound('cow')");assert.equal(srcs.at(-1),'blob:foto');
+run("delete localClips.cow_snd_es");srcs.length=0;run("sayWithSound('cow')");assert.equal(srcs.at(-1),run("asset('es','cow')"));assert.ok(!run("pic('cow')").includes('blob:'));
 run("voice='es';localClips.car_es={k:'car_es',key:'car',lang:'es',word:'carro',blob:{},local:true}");
 assert.equal(run("wordOf(cards.find(c=>c.key==='car'))"),'carro');
 assert.equal(run("phraseOf(cards.find(c=>c.key==='car'))"),'El carro va.');

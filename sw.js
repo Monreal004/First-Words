@@ -1,5 +1,5 @@
 // Offline copy of the whole app. Written by tools/pwa.py: do not edit by hand.
-const CACHE = 'pp-a67e20a8dd67';
+const CACHE = 'pp-2b6a169d3af5';
 const FILES = [
 "./",
 "index.html",

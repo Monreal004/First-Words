@@ -253,7 +253,21 @@ function turn(){
 function revealSound(){
   const s=session;
   if(!s.said){s.said=true;clearTimeout(s.waitT);board()}
-  if(!s.muted)listen(s.card.key);else animate(s.card.key);
+  if(s.muted)return animate(s.card.key);
+  sayWithSound(s.card.key);
+}
+// The family's own recording of the sound («¡muu!»), then the name, as in «la vaca hace muu».
+const soundKey=(key,lang=voice)=>key+'_snd_'+lang;
+const soundFor=(key,lang=voice)=>localClips[soundKey(key,lang)]||null;
+function sayWithSound(key){
+  const c=soundFor(key), src=c&&clipSrc(c);
+  if(!src)return listen(key);
+  stopVoice();
+  const a=new Audio(src), s=session;
+  player=a;animate(key);
+  const next=()=>{if(player!==a)return;player=null;setTimeout(()=>{if(session===s&&!player)listen(key)},350)};
+  a.onended=next;a.onerror=next;
+  const p=a.play();if(p)p.catch(next);
 }
 function board(){
   const s=session, c=s.card;
@@ -278,7 +292,7 @@ function choose(key,b){
   const s=session, w=s.deck.find(c=>c.key===key);
   if(!w)return;
   if(activity===3)return revealSound();
-  if(!s.muted)listen(key);
+  if(!s.muted)(activity===0?sayWithSound:listen)(key);
   if(activity===0||s.reveal)return;
   modal.querySelectorAll('.tile').forEach(el=>el.classList.remove('picked'));
   b.classList.add('picked');
@@ -523,7 +537,7 @@ async function idbDo(mode,fn){
 async function loadLocal(){
   try{
     for(const r of await idbDo('readonly',st=>st.getAll()))
-      if(r?.k&&r.blob&&cards.some(c=>c.key===r.key)&&(r.k===r.key+'_foto'||r.k===clipKey(r.key,r.lang)))localClips[r.k]={...r,local:true};
+      if(r?.k&&r.blob&&cards.some(c=>c.key===r.key)&&(r.k===r.key+'_foto'||r.k===clipKey(r.key,r.lang)||r.k===soundKey(r.key,r.lang)))localClips[r.k]={...r,local:true};
     clipsChanged();
   }catch{}
 }
@@ -578,8 +592,9 @@ function videos(){
     ['En los videos, mira a la cámara y di la palabra despacio, dos o tres veces, con pausas.','В видео смотрите в камеру и скажите слово медленно, два-три раза, с паузами.'],
     ['Añade una idea corta con acción: «¡Carro! El carro va. ¡Pi-pi!»','Добавьте короткую фразу с действием: «Машина! Машина едет. Би-би!»'],
     ['Graba con luz y sin tele ni música de fondo. De 5 a 10 segundos.','Снимайте при хорошем свете, без телевизора и музыки. 5–10 секунд.'],
-    ['Papá en español y mamá en ruso: cada quien en el idioma en que habla con él.','Папа по-испански, мама по-русски: каждый на том языке, на котором говорит с малышом.']];
-  const filters=[['all',L('Todas','Все')],['novoice',L('Sin voz grabada','Без записи')],['mine',L('Con foto o video','С фото или видео')]];
+    ['Papá en español y mamá en ruso: cada quien en el idioma en que habla con él.','Папа по-испански, мама по-русски: каждый на том языке, на котором говорит с малышом.'],
+    ['Para los sonidos (filtro «Sonidos»), toca «Grabar sonido» y elige la grabadora del teléfono. Di el sonido con alegría, dos veces, como se lo dirías a él: «¡Muu! ¡Muu!». En el juego «¿Cómo hace…?» suena tu voz y después el nombre.','Для звуков (фильтр «Звукоподражания») нажмите «Записать звук» и выберите диктофон телефона. Скажите звук весело, два раза, как сказали бы малышу: «Му-у! Му-у!». В игре «Кто как говорит?» прозвучит ваш голос, а потом слово.']];
+  const filters=[['all',L('Todas','Все')],['snd',L('Sonidos de animales y cosas','Звукоподражания')],['novoice',L('Sin voz grabada','Без записи')],['mine',L('Con foto, video o sonido','С фото, видео или звуком')]];
   const missing=cards.filter(c=>!c.voice[voice]).length;
   return `<div class="wrap simple">
   ${heading(L('Fotos y videos de casa','Домашние фото и видео'),L('Pon la foto del objeto real en su tarjeta, o graba tu voz diciendo la palabra. Los juegos usarán lo de casa en lugar del dibujo y de la voz grabada.','Поставьте на карточку фото настоящего предмета или запишите видео, где вы говорите слово. В играх домашние фото и видео заменят рисунок и записанный голос.'),languageSelect())}
@@ -595,20 +610,23 @@ function videos(){
 }
 function clipList(){
   const q=clipQuery.trim().toLowerCase();
-  const list=cards.filter(c=>(clipFilter!=='novoice'||!c.voice[voice])&&(clipFilter!=='mine'||clipFor(c.key)||photoFor(c.key))&&
+  const list=cards.filter(c=>(clipFilter!=='novoice'||!c.voice[voice])&&(clipFilter!=='snd'||c.snd)&&(clipFilter!=='mine'||clipFor(c.key)||photoFor(c.key)||soundFor(c.key))&&
     (!q||[c.es,c.ru,wordOf(c,'es'),wordOf(c,'ru')].join(' ').toLowerCase().includes(q)));
   return list.map(clipRow).join('')||`<p>${L('Sin coincidencias','Нет совпадений')}</p>`;
 }
 function clipRow(card){
-  const c=clipFor(card.key), ph=photoFor(card.key);
+  const c=clipFor(card.key), ph=photoFor(card.key), snd=soundFor(card.key);
   const where=c?((c.who?safe(c.who)+' · ':'')+(c.local?L('video en este navegador','видео в этом браузере'):L('video en la app','видео в приложении'))):
     card.voice[voice]?L('Voz del juego','Голос игры'):L('Sin voz grabada: dilo tú','Нет записи: скажите сами');
   const pw=ph?(ph.local?L('Foto de casa · en este navegador','Домашнее фото · в этом браузере'):L('Foto de casa · en la app','Домашнее фото · в приложении')):L('Dibujo','Рисунок');
-  return `<div class="clipRow ${c||ph?'has':''}">${thumb(card.key)}<div><strong lang="${voice}">${safe(wordOf(card))}</strong><small>${pw}</small><small class="${!c&&!card.voice[voice]?'tu':''}">${where}</small></div>
+  const sw=card.snd?`<small>${safe(sndShow(card))} · ${snd?(snd.who?safe(snd.who)+' · ':'')+L('grabado por la familia','записано семьёй'):L('sin grabar','не записан')}</small>`:'';
+  return `<div class="clipRow ${c||ph||snd?'has':''}">${thumb(card.key)}<div><strong lang="${voice}">${safe(wordOf(card))}</strong><small>${pw}</small><small class="${!c&&!card.voice[voice]?'tu':''}">${where}</small>${sw}</div>
   <div class="row">${c?button('clipview:'+card.key,icon('circle-play')+L('Ver','Смотреть'),'small')+button('clipdel:'+card.key,L('Quitar video','Удалить видео'),'text small'):''}
   ${ph?button('photodel:'+card.key,L('Quitar foto','Удалить фото'),'text small'):''}
   <label class="pick">${icon('camera')}<span>${ph?L('Cambiar foto','Заменить фото'):L('Foto','Фото')}</span><input type="file" accept="image/*" data-photo="${card.key}" aria-label="${L('Foto para','Фото для')} ${safe(card[voice])}"></label>
-  <label class="pick">${icon('video')}<span>${c?L('Cambiar video','Заменить видео'):L('Video','Видео')}</span><input type="file" accept="video/*" data-clip="${card.key}" aria-label="${L('Video para','Видео для')} ${safe(card[voice])}"></label></div></div>`;
+  <label class="pick">${icon('video')}<span>${c?L('Cambiar video','Заменить видео'):L('Video','Видео')}</span><input type="file" accept="video/*" data-clip="${card.key}" aria-label="${L('Video para','Видео для')} ${safe(card[voice])}"></label>
+  ${card.snd?(snd?button('sndplay:'+card.key,icon('circle-play')+L('Oír','Слушать'),'small')+button('snddel:'+card.key,L('Quitar sonido','Удалить звук'),'text small'):'')+
+    `<label class="pick">${icon('audio-lines')}<span>${snd?L('Grabar otra vez','Записать заново'):L('Grabar sonido','Записать звук')}</span><input type="file" accept="audio/*" data-sound="${card.key}" aria-label="${L('Sonido para','Звук для')} ${safe(card[voice])}"></label>`:''}</div></div>`;
 }
 // Photos are redrawn at most 720 px on a side as JPEG: smaller files and no location data.
 async function shrink(file){
@@ -652,6 +670,25 @@ async function pickPhoto(input){
     localClips[k]={k,key:card.key,kind:'photo',who,blob,local:true};
     render();notice(L('Foto guardada en este navegador.','Фото сохранено в этом браузере.'));
   }catch{notice(L('Este navegador no pudo guardar la foto.','Браузер не смог сохранить фото.'))}
+}
+// Sounds are recorded with the phone's recorder and kept in this browser (the app's shared storage takes no audio files).
+async function pickSound(input){
+  const file=input.files?.[0], card=cards.find(c=>c.key===input.dataset.sound);
+  input.value='';
+  if(!file||!card?.snd)return;
+  if(!/^audio\//.test(file.type)&&!/\.(m4a|mp3|aac|ogg|oga|opus|wav|amr|3gp|webm)$/i.test(file.name))return notice(L('Elige una grabación de audio.','Выберите аудиозапись.'));
+  if(file.size>5e6)return notice(L('La grabación es muy larga: basta con 2 o 3 segundos.','Запись слишком длинная: хватит 2–3 секунд.'));
+  const k=soundKey(card.key), who=read('who','');
+  try{
+    await idbDo('readwrite',st=>st.put({k,key:card.key,lang:voice,kind:'sound',who,type:file.type,blob:file,at:Date.now()}));
+    if(clipUrls[k]){try{URL.revokeObjectURL(clipUrls[k])}catch{}delete clipUrls[k]}
+    localClips[k]={k,key:card.key,lang:voice,kind:'sound',who,blob:file,local:true};
+    render();notice(L('Sonido guardado en este dispositivo.','Звук сохранён на этом устройстве.'));
+  }catch{notice(L('Este navegador no pudo guardar el sonido.','Браузер не смог сохранить звук.'))}
+}
+function playOwnSound(key){
+  const c=soundFor(key);if(!c)return;
+  stopVoice();const a=new Audio(clipSrc(c));player=a;a.play()?.catch(()=>{});
 }
 async function removeOne(k){
   if(localClips[k]){
@@ -933,6 +970,8 @@ document.addEventListener('click',async event=>{
     case 'clipdel':deleteClip(arg,el);break;
     case 'clipsave':saveClip(el);break;
     case 'photodel':deletePhoto(arg,el);break;
+    case 'sndplay':playOwnSound(arg);break;
+    case 'snddel':if(!el.dataset.confirm){el.dataset.confirm='1';el.textContent=L('¿Quitar? Confirmar','Удалить? Подтвердить')}else removeOne(soundKey(arg)).then(render);break;
     case 'cf':clipFilter=arg;refresh(action);break;
     case 'lvtopic':topicSheet(+arg);break;
     case 'playtopic':topic=+arg;activity=0;setup();break;
@@ -958,6 +997,7 @@ document.addEventListener('change',e=>{
   const el=e.target;
   if(el.matches?.('input[type=file][data-clip]'))pickClip(el);
   if(el.matches?.('input[type=file][data-photo]'))pickPhoto(el);
+  if(el.matches?.('input[type=file][data-sound]'))pickSound(el);
   if(el.id==='callTopic'){topic=+el.value;callPrep();$('callTopic')?.focus()}
   if(el.id==='topic'){stopVoice();topic=+el.value;setup();$('topic').focus()}
   if(el.id==='voice'||el.id==='gameVoice'){
