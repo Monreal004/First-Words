@@ -49,12 +49,14 @@ files += sorted(str(p.relative_to(root)) for d in ("font", "media") for p in (ro
 h = hashlib.sha256()
 for f in files[1:]:
     h.update(f.encode()); h.update((root / f).read_bytes())
+h.update(Path(__file__).read_bytes())  # a change to the worker itself also needs a new copy
 version = h.hexdigest()[:12]
 sw = f"""// Offline copy of the whole app. Written by tools/pwa.py: do not edit by hand.
 const CACHE = 'pp-{version}';
 const FILES = {json.dumps(files, indent=0)};
 self.addEventListener('install', e => {{
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // 'reload' skips the browser's own cache, which may still hold the previous version.
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {{cache: 'reload'}})))).then(() => self.skipWaiting()));
 }});
 self.addEventListener('activate', e => {{
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('pp-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

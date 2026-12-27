@@ -1,5 +1,5 @@
 // Offline copy of the whole app. Written by tools/pwa.py: do not edit by hand.
-const CACHE = 'pp-a16bc1eb7315';
+const CACHE = 'pp-23b9dd2ce16b';
 const FILES = [
 "./",
 "index.html",
@@ -234,7 +234,8 @@ const FILES = [
 "media/ru/window.mp3"
 ];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // 'reload' skips the browser's own cache, which may still hold the previous version.
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('pp-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
