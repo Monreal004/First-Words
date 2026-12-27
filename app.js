@@ -133,7 +133,7 @@ function render() {
   clearInterval(waitTimer);
   stopVoice();
   document.documentElement.lang=ui;
-  $('header').innerHTML=`<div class="wrap bar"><a class="brand" href="#jugar">${art('book')}${L('Primeras palabras','Первые слова')}</a>
+  $('header').innerHTML=`<div class="wrap bar"><a class="brand" href="#jugar">${art('book')}First Words - Demi</a>
     <nav>${tabs.map(([id,es,ru,i])=>`<a href="#${id}" ${id===page?'aria-current="page"':''}>${icon(i)}${L(es,ru)}</a>`).join('')}</nav>
     <div class="locale" role="group" aria-label="${L('Idioma del menú','Язык меню')}">${['es','ru'].map(l=>button('menu:'+l,l==='es'?'ES':'RU','',`lang="${l}" aria-label="${l==='es'?'Español':'Русский'}" aria-pressed="${l===ui}"`)).join('')}</div></div>`;
   $('main').innerHTML=({jugar:home,hoy:week,palabras:diary,videos,guia:guide})[page]();

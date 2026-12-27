@@ -69,7 +69,7 @@ CREDIT = "Dibujos © 2012 Art4Apps.org · © 2022 Timothée Giet / CC BY-SA 4.0.
 
 def header(c, n, total, es, ru):
     c.setFillColorRGB(*INK); c.setFont("Nunito-Bold", 15)
-    c.drawString(M, H - M - 8, "Primeras palabras   /   Первые слова")
+    c.drawString(M, H - M - 8, "First Words - Demi")
     c.setFont("Nunito-Bold", 10); c.drawRightString(W - M, H - M - 8, f"{n} / {total}")
     c.setFont("Nunito-Text", 9.5); c.setFillColorRGB(*INK); c.drawString(M, H - M - 26, es)
     c.setFillColorRGB(*MUTED); c.drawString(M, H - M - 39, ru)
@@ -84,7 +84,7 @@ def fit(c, text, font, size, width):
 
 total = len(pages) + 1
 c = canvas.Canvas(str(out), pagesize=A4)
-c.setTitle("Primeras palabras / Первые слова · Tarjetas"); c.setAuthor("First-Words")
+c.setTitle("First Words - Demi · Tarjetas"); c.setAuthor("First-Words")
 for n, group in enumerate(pages, 1):
     lv = sorted({int(t[3]) for t in group})
     names = [levels[i - 1] for i in lv]

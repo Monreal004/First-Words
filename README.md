@@ -1,4 +1,4 @@
-# Primeras palabras / Первые слова
+# First Words - Demi
 
 Aplicación familiar en español y ruso. Las actividades proponen mirar juntos, escuchar una palabra, responder a un gesto y pasar a un objeto o a una conversación. No se ha validado clínicamente y no evalúa el desarrollo.
 

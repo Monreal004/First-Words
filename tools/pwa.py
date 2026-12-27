@@ -31,8 +31,8 @@ icon(512, .2, False).save(icons / "maskable-512.png")
 icon(180, .12, False).convert("RGB").save(icons / "apple-touch-icon.png")
 
 manifest = {
-    "name": "Primeras palabras · Первые слова",
-    "short_name": "Primeras palabras",
+    "name": "First Words - Demi",
+    "short_name": "Demi",
     "description": "Juegos de palabras en español y ruso para jugar con un adulto.",
     "lang": "es", "start_url": "./", "scope": "./", "display": "standalone",
     "orientation": "any", "background_color": "#fcfaf4", "theme_color": "#fcfaf4",
