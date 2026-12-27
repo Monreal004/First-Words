@@ -40,3 +40,13 @@ La [revisión de evidencia](EVIDENCIA.md) distingue recomendaciones, estudios ob
 ## Autoría de los recursos
 
 Consulta [créditos y licencias](RECURSOS.md). Se usan ilustraciones existentes de Art4Apps (87 tarjetas), cuatro dibujos propios (leche, lluvia, nieve y nube) y grabaciones humanas de Smart4Kids y Wikimedia Commons. No hay síntesis de voz, generación de imágenes, acceso directo a cámara o micrófono, publicidad ni marcadores de rendimiento infantil. Las fotos y los videos de casa entran por el selector de archivos del teléfono.
+
+## Instalar como app en una tablet o teléfono (sin conexión y sin cuenta de Claude)
+
+La carpeta del repositorio ya es una app web instalable: `manifest.webmanifest` (nombre e ícono), `sw.js` (guarda una copia de los 231 archivos para usarla sin internet) y los íconos en `media/icon/`. Solo necesita una dirección https.
+
+1. **Publicarla con GitHub Pages.** En GitHub: *Settings → Pages → Build and deployment → Deploy from a branch*, elegir la rama `first-words-animado` y la carpeta `/ (root)`, y guardar. En uno o dos minutos queda en `https://monreal004.github.io/First-Words/`. Pages en un repositorio privado requiere un plan de pago de GitHub; con el plan gratuito hay que hacer público el repositorio (no contiene datos de la familia: el diario, las fotos y los videos se guardan en cada tablet).
+2. **Instalarla en la tablet.** Abrir esa dirección en Chrome o Samsung Internet, esperar a que cargue por completo con internet y elegir en el menú «Instalar app» o «Agregar a pantalla de inicio». Aparece el ícono del perro.
+3. **Usarla sin internet.** Desde el ícono funciona sin conexión: dibujos, voces, juegos y diario. El diario, las fotos y los videos de casa quedan en esa tablet (no se comparten con otras ni con la versión dentro de Claude).
+
+Cada vez que cambien archivos hay que correr `python3 tools/pwa.py` antes de subir; la tablet recibe la versión nueva la próxima vez que abra la app con internet.

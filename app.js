@@ -967,4 +967,10 @@ window.addEventListener('pageshow',()=>{if(session&&Date.now()>=session.until)fi
 window.addEventListener('hashchange',go);
 function boot(){go();connect()}
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot();
+// Installed as an app (its own https address, not inside Claude): keep a copy of every file for offline use.
+try{
+  if('serviceWorker' in navigator&&window.top===window&&!window.claude&&(location.protocol==='https:'||location.hostname==='localhost')){
+    addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})});
+  }
+}catch{}
 
