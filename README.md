@@ -46,7 +46,7 @@ Consulta [créditos y licencias](RECURSOS.md). Se usan ilustraciones existentes 
 La carpeta del repositorio ya es una app web instalable: `manifest.webmanifest` (nombre e ícono), `sw.js` (guarda una copia de los 231 archivos para usarla sin internet) y los íconos en `media/icon/`. Solo necesita una dirección https.
 
 1. **Abrir la dirección.** <https://monreal004.github.io/First-Words/> (GitHub Pages, rama `main`, carpeta raíz).
-2. **Instalarla.** En Android, con Chrome o Samsung Internet: esperar a que cargue por completo con internet y elegir en el menú «Instalar app» o «Agregar a pantalla de inicio». En iPhone o iPad, con Safari: Compartir → «Agregar a inicio», y abrirla una vez desde el ícono con internet. Aparece el ícono del perro.
+2. **Instalarla.** Al final de la página hay un botón «Instalar» (enlace directo: <https://monreal004.github.io/First-Words/#instalar>). Si el navegador no abre su ventana de instalación, el botón muestra los pasos: en Android, con Chrome o Samsung Internet: esperar a que cargue por completo con internet y elegir en el menú «Instalar app» o «Agregar a pantalla de inicio». En iPhone o iPad, con Safari: Compartir → «Agregar a inicio», y abrirla una vez desde el ícono con internet. Aparece el ícono del perro.
 3. **Usarla sin internet.** Desde el ícono funciona sin conexión: dibujos, voces, juegos y diario. El diario, las fotos y los videos de casa quedan en esa tablet (no se comparten con otras ni con la versión dentro de Claude).
 
 Cada vez que cambien archivos hay que correr `python3 tools/pwa.py` antes de subir; la tablet recibe la versión nueva la próxima vez que abra la app con internet.

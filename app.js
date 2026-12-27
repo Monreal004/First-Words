@@ -137,14 +137,42 @@ function render() {
     <nav>${tabs.map(([id,es,ru,i])=>`<a href="#${id}" ${id===page?'aria-current="page"':''}>${icon(i)}${L(es,ru)}</a>`).join('')}</nav>
     <div class="locale" role="group" aria-label="${L('Idioma del menú','Язык меню')}">${['es','ru'].map(l=>button('menu:'+l,l==='es'?'ES':'RU','',`lang="${l}" aria-label="${l==='es'?'Español':'Русский'}" aria-pressed="${l===ui}"`)).join('')}</div></div>`;
   $('main').innerHTML=({jugar:home,hoy:week,palabras:diary,videos,guia:guide})[page]();
-  $('foot').innerHTML=`<div class="wrap row between">${icon('shield-check')}<span>${L('Diario privado en este navegador','Дневник хранится в этом браузере')}</span>${button('credits',L('Fuentes y créditos','Источники и авторы'),'text')}</div>`;
+  $('foot').innerHTML=installCard()+`<div class="wrap row between">${icon('shield-check')}<span>${L('Diario privado en este navegador','Дневник хранится в этом браузере')}</span>${button('credits',L('Fuentes y créditos','Источники и авторы'),'text')}</div>`;
   if(page==='palabras')listWords();
 }
+// Install offer at the foot of the page. Only on the app's own web address: not inside Claude,
+// not in the single-file edition, and not once it is running as an installed app.
+let installPrompt=null, installed=false;
+const onSite=(()=>{try{return 'serviceWorker' in navigator&&window.top===window&&!window.claude&&(location.protocol==='https:'||location.hostname==='localhost')}catch{return false}})();
+const standalone=()=>!!(navigator.standalone||window.matchMedia?.('(display-mode: standalone)').matches);
+function installCard(){
+  if(!onSite||installed||standalone())return '';
+  return `<div class="wrap installWrap"><section class="install" id="install"><img src="media/icon/icon-192.png" alt="" width="88" height="88">
+    <div><h2>${L('Instala la app','Установите приложение')}</h2>
+    <p>${L('Gratis, con su ícono y para usarla sin internet.','Бесплатно, со своим значком и для игры без интернета.')}</p></div>
+    ${button('install',icon('download')+L('Instalar','Установить'),'primary')}</section></div>`;
+}
+async function install(){
+  const p=installPrompt;
+  // The browser allows its own install window once per event; without it, show the steps.
+  if(p){installPrompt=null;try{await p.prompt();return}catch{}}
+  const ua=navigator.userAgent||'';
+  const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const steps=ios?L('Abre esta página en Safari.|Toca Compartir (el cuadrado con la flecha hacia arriba).|Elige «Agregar a inicio» y confirma.|Abre la app desde su ícono una vez, todavía con internet.','Откройте эту страницу в Safari.|Нажмите «Поделиться» (квадрат со стрелкой вверх).|Выберите «На экран „Домой“» и подтвердите.|Один раз откройте приложение со значка, пока есть интернет.')
+    :/Android/.test(ua)?L('Abre esta página en Chrome.|Toca el menú ⋮, arriba a la derecha.|Elige «Instalar app» o «Agregar a pantalla de inicio» y confirma.','Откройте эту страницу в Chrome.|Нажмите меню ⋮ справа вверху.|Выберите «Установить приложение» или «Добавить на главный экран» и подтвердите.')
+    :L('Abre esta página en Chrome o Edge.|Pulsa el ícono de instalar, a la derecha de la barra de direcciones, o búscalo en el menú del navegador.|Confirma con «Instalar».','Откройте эту страницу в Chrome или Edge.|Нажмите значок установки справа в адресной строке или найдите его в меню браузера.|Подтвердите: «Установить».');
+  show(`<div class="row between"><img class="installIcon" src="media/icon/icon-192.png" alt="" width="64" height="64">${closeBtn()}</div>
+    ${title(L('Cómo instalarla','Как установить'))}<ol>${steps.split('|').map(x=>`<li>${x}</li>`).join('')}</ol>
+    <p>${L('Si ya la instalaste, ábrela desde el ícono del perro.','Если приложение уже установлено, откройте его со значка с собакой.')}</p>`);
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
+window.addEventListener('appinstalled',()=>{installed=true;installPrompt=null;$('install')?.parentElement.remove();notice(L('App instalada. Búscala por el ícono del perro.','Приложение установлено. Ищите значок с собакой.'))});
 function go(){
   if(session){finish();return}
   if(modal.open)closeModal();
   page=tabs.find(t=>t[0]===location.hash.slice(1))?.[0]||'jugar';
   notice();render();window.scrollTo(0,0);
+  if(location.hash==='#instalar')$('install')?.scrollIntoView({block:'center'});
 }
 const ideasList=(m)=>games.map((a,i)=>a[0]===m?button('idea:'+i,`${icon(m==='v'?'video':'hand')}<span>${label(a,1)}</span>${icon('chevron-right')}`,'ideaLink'):'').join('');
 function home(){
@@ -854,6 +882,7 @@ document.addEventListener('click',async event=>{
   if(act!=='say')stopVoice();
   switch(act){
     case 'menu': ui=arg;save('ui',ui);refresh(action);break;
+    case 'install': install();break;
     case 'credits': credits();break;
     case 'guide': closeModal();location.hash='guia';go();break;
     case 'close':closeModal();break;
@@ -969,7 +998,7 @@ function boot(){go();connect()}
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot();
 // Installed as an app (its own https address, not inside Claude): keep a copy of every file for offline use.
 try{
-  if('serviceWorker' in navigator&&window.top===window&&!window.claude&&(location.protocol==='https:'||location.hostname==='localhost')){
+  if(onSite){
     addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})});
   }
 }catch{}
